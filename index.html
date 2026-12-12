@@ -1,955 +1,107 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KAVACH — Train Collision Avoidance System</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>IPL Arena • Mega Auction</title>
 <style>
-/* ============================= TOKENS ============================= */
-:root{
-  --bg:#060a12;
-  --bg-2:#0a1120;
-  --panel:rgba(255,255,255,.035);
-  --panel-b:rgba(255,255,255,.09);
-  --ink:#dce6f2;
-  --ink-dim:#8a9bb3;
-  --ink-faint:#5b6b82;
-  --cyan:#3fd8e0;
-  --green:#4ade8a;
-  --amber:#f2b84b;
-  --red:#f2685b;
-  --purple:#b48bf0;
-  --blue:#5b9df2;
-  --line:rgba(255,255,255,.08);
-  --disp:'Space Grotesk',sans-serif;
-  --body:'Inter',sans-serif;
-  --mono:'IBM Plex Mono',monospace;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  background:var(--bg);
-  color:var(--ink);
-  font-family:var(--body);
-  font-size:16px;
-  line-height:1.7;
-  -webkit-font-smoothing:antialiased;
-}
-.bg-field{
-  position:fixed; inset:0; z-index:-2;
-  background:
-    radial-gradient(ellipse 900px 500px at 15% -5%, rgba(63,216,224,.10), transparent 60%),
-    radial-gradient(ellipse 900px 600px at 100% 30%, rgba(74,222,138,.06), transparent 60%),
-    linear-gradient(180deg, var(--bg-2), var(--bg) 40%);
-}
-.rail-grid{
-  position:fixed; inset:0; z-index:-1; opacity:.35;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(63,216,224,.05) 0 1px, transparent 1px 84px),
-    repeating-linear-gradient(0deg, rgba(63,216,224,.035) 0 1px, transparent 1px 84px);
-  mask-image:linear-gradient(180deg, black, transparent 92%);
-}
-a{color:inherit}
-h1,h2,h3,h4{font-family:var(--disp); font-weight:600; letter-spacing:-.01em; color:#fff}
-code, .mono{font-family:var(--mono)}
-::selection{background:rgba(63,216,224,.28)}
-
-/* ============================= LAYOUT ============================= */
-.shell{display:flex; max-width:1440px; margin:0 auto}
-.toc{
-  width:288px; flex-shrink:0; position:sticky; top:0; height:100vh;
-  padding:28px 14px 28px 28px; overflow-y:auto; border-right:1px solid var(--line);
-}
-.toc::-webkit-scrollbar{width:6px}
-.toc::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12); border-radius:6px}
-.toc-brand{display:flex; align-items:center; gap:10px; margin-bottom:6px}
-.toc-mark{width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,var(--cyan),var(--green)); flex-shrink:0; position:relative}
-.toc-mark::after{content:"";position:absolute;inset:7px;border:2px solid #061018;border-radius:3px}
-.toc-brand-text{font-family:var(--disp); font-weight:700; font-size:1.05rem; color:#fff; letter-spacing:.01em}
-.toc-sub{font-size:.72rem; color:var(--ink-faint); margin-bottom:26px; padding-left:40px}
-.toc nav a{
-  display:block; font-size:.855rem; color:var(--ink-dim); text-decoration:none;
-  padding:6px 10px 6px 12px; border-left:2px solid transparent; border-radius:0 6px 6px 0;
-  transition:color .15s, border-color .15s, background .15s;
-}
-.toc nav a.lvl2{padding-left:26px; font-size:.815rem}
-.toc nav a .n{color:var(--ink-faint); font-family:var(--mono); font-size:.78em; margin-right:7px}
-.toc nav a:hover{color:var(--ink); background:rgba(255,255,255,.03)}
-.toc nav a.active{color:var(--cyan); border-color:var(--cyan); background:rgba(63,216,224,.06)}
-.toc nav a.active .n{color:var(--cyan)}
-.toc-group{margin-top:4px}
-
-.main{flex:1; min-width:0; padding:0 6vw 10vw}
-@media (max-width:980px){
-  .toc{display:none}
-  .main{padding:0 6vw 20vw}
-}
-
-/* ============================= HERO ============================= */
-.hero{padding:14vh 0 9vh; max-width:900px}
-.hero-tag{
-  display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:.78rem;
-  color:var(--cyan); border:1px solid rgba(63,216,224,.3); background:rgba(63,216,224,.06);
-  padding:5px 12px; border-radius:100px; margin-bottom:26px;
-}
-.hero-tag .dot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); animation:blink 2s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-.hero h1{font-size:clamp(2.6rem,5.4vw,4.4rem); line-height:1.04; margin-bottom:22px}
-.hero h1 .accent{background:linear-gradient(100deg,var(--cyan),var(--green)); -webkit-background-clip:text; background-clip:text; color:transparent}
-.hero p.lede{font-size:1.15rem; color:var(--ink-dim); max-width:640px}
-.hero-meta{display:flex; gap:32px; margin-top:44px; flex-wrap:wrap}
-.hero-meta div{border-left:2px solid var(--line); padding-left:14px}
-.hero-meta .v{font-family:var(--mono); font-size:1.15rem; color:var(--cyan)}
-.hero-meta .k{font-size:.78rem; color:var(--ink-faint); margin-top:2px}
-
-/* ============================= SECTIONS ============================= */
-section.doc-section{padding:8vh 0; border-top:1px solid var(--line); scroll-margin-top:24px}
-.sec-head{display:flex; gap:22px; align-items:baseline; margin-bottom:14px}
-.sec-num{font-family:var(--mono); font-size:1rem; color:var(--cyan); flex-shrink:0; padding-top:.35em}
-.sec-head h2{font-size:clamp(1.7rem,3vw,2.35rem)}
-.sub-num{font-family:var(--mono); font-size:.82rem; color:var(--green)}
-h3.sub{font-size:1.35rem; margin:2.6rem 0 1rem; display:flex; gap:12px; align-items:baseline}
-h4.minor{font-size:1.05rem; color:#eef3f9; margin:1.8rem 0 .7rem}
-p{color:var(--ink-dim); margin-bottom:1rem; max-width:74ch}
-.lede-block{color:var(--ink-dim); max-width:76ch; margin-bottom:2rem}
-ul.plain{color:var(--ink-dim); margin:0 0 1.2rem 1.1rem}
-ul.plain li{margin-bottom:.3rem}
-
-/* ============================= CARDS / GRID ============================= */
-.grid{display:grid; gap:16px; margin:1.6rem 0}
-.grid-2{grid-template-columns:1fr 1fr}
-.grid-3{grid-template-columns:repeat(3,1fr)}
-.grid-4{grid-template-columns:repeat(4,1fr)}
-@media (max-width:760px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
-.card{
-  background:var(--panel); border:1px solid var(--panel-b); border-radius:14px; padding:22px;
-  transition:border-color .2s, transform .2s;
-}
-.card:hover{border-color:rgba(255,255,255,.18)}
-.card h4{font-size:1rem; margin-bottom:8px; display:flex; align-items:center; gap:8px}
-.card p{font-size:.92rem; margin-bottom:0}
-.card ul{color:var(--ink-dim); font-size:.9rem; margin-left:1.1rem}
-.card ul li{margin-bottom:4px}
-.c-cyan{border-left:3px solid var(--cyan)}
-.c-green{border-left:3px solid var(--green)}
-.c-red{border-left:3px solid var(--red)}
-.c-amber{border-left:3px solid var(--amber)}
-.c-purple{border-left:3px solid var(--purple)}
-.c-blue{border-left:3px solid var(--blue)}
-
-.stat-row{display:flex; gap:14px; flex-wrap:wrap; margin:1.4rem 0}
-.stat{background:var(--panel); border:1px solid var(--panel-b); border-radius:12px; padding:16px 20px; flex:1; min-width:160px}
-.stat .v{font-family:var(--mono); font-size:1.5rem; color:var(--cyan)}
-.stat.bad .v{color:var(--red)}
-.stat.good .v{color:var(--green)}
-.stat .k{font-size:.78rem; color:var(--ink-faint); margin-top:4px}
-
-table{width:100%; border-collapse:collapse; margin:1.6rem 0; font-size:.9rem}
-th,td{text-align:left; padding:11px 14px; border-bottom:1px solid var(--line)}
-th{color:var(--ink-faint); font-weight:500; font-family:var(--mono); font-size:.76rem; text-transform:uppercase; letter-spacing:.04em}
-td{color:var(--ink-dim)}
-tbody tr:hover{background:rgba(255,255,255,.02)}
-
-/* ============================= FLOWCHART ============================= */
-.flow{display:flex; flex-direction:column; align-items:center; margin:2rem 0; padding:8px 0}
-.flow-step{
-  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
-  border:1px solid var(--panel-b); border-radius:10px; padding:12px 22px;
-  font-family:var(--mono); font-size:.85rem; color:var(--ink); text-align:center; min-width:220px;
-  position:relative;
-}
-.flow-step .lbl{display:block; font-size:.68rem; color:var(--ink-faint); font-family:var(--body); margin-top:2px}
-.flow-step.hl-cyan{border-color:rgba(63,216,224,.45); box-shadow:0 0 0 1px rgba(63,216,224,.12) inset}
-.flow-step.hl-green{border-color:rgba(74,222,138,.45)}
-.flow-step.hl-red{border-color:rgba(242,104,91,.45)}
-.flow-arrow{width:2px; height:34px; background:linear-gradient(180deg, transparent, var(--cyan) 40%, var(--cyan)); position:relative; overflow:hidden}
-.flow-arrow::after{content:"";position:absolute; left:-3px; top:0; width:8px; height:8px; border-right:2px solid var(--cyan); border-bottom:2px solid var(--cyan); transform:rotate(45deg); bottom:-2px; top:auto}
-.flow-arrow .pulse{position:absolute; left:-2px; width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); animation:flowDown 1.8s linear infinite}
-@keyframes flowDown{0%{top:-8px; opacity:0}15%{opacity:1}90%{opacity:1}100%{top:100%; opacity:0}}
-.flow.branch-row{flex-direction:row; align-items:stretch; gap:0; width:100%; justify-content:center}
-.flow-branch{display:flex; flex-direction:column; align-items:center; flex:1; max-width:260px}
-
-.flow.horizontal{flex-direction:row; align-items:center; flex-wrap:wrap; justify-content:center; gap:0}
-.flow.horizontal .flow-step{min-width:140px}
-.flow.horizontal .flow-arrow{width:34px; height:2px; background:linear-gradient(90deg, var(--cyan) 60%, transparent)}
-.flow.horizontal .flow-arrow::after{right:-3px; left:auto; top:-3px; border-right:none; border-left:2px solid var(--cyan); transform:rotate(45deg)}
-.flow.horizontal .flow-arrow .pulse{animation:flowRight 1.8s linear infinite; top:-2px; left:0}
-@keyframes flowRight{0%{left:-6px; opacity:0}15%{opacity:1}90%{opacity:1}100%{left:100%; opacity:0}}
-
-/* ============================= SIM PANELS ============================= */
-.sim{
-  margin:2.2rem 0; border:1px solid var(--panel-b); border-radius:16px; overflow:hidden;
-  background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
-}
-.sim-head{display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line)}
-.sim-head .t{font-family:var(--mono); font-size:.8rem; color:var(--cyan); letter-spacing:.03em}
-.sim-head .t::before{content:"◆ "; color:var(--green)}
-.sim-body{padding:22px; display:grid; grid-template-columns:1.3fr 1fr; gap:26px}
-@media (max-width:760px){.sim-body{grid-template-columns:1fr}}
-.sim canvas{width:100%; display:block; background:#040810; border-radius:10px; border:1px solid var(--line)}
-.sim-controls{display:flex; flex-direction:column; gap:14px; justify-content:center}
-.sim-controls .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
-.btn{
-  font-family:var(--mono); font-size:.8rem; background:rgba(63,216,224,.1); color:var(--cyan);
-  border:1px solid rgba(63,216,224,.35); padding:8px 16px; border-radius:8px; cursor:pointer; transition:background .15s;
-}
-.btn:hover{background:rgba(63,216,224,.2)}
-.btn.on{background:rgba(74,222,138,.18); border-color:rgba(74,222,138,.5); color:var(--green)}
-.btn.off{background:rgba(242,104,91,.14); border-color:rgba(242,104,91,.45); color:var(--red)}
-.btn.danger{background:rgba(242,104,91,.14); border-color:rgba(242,104,91,.5); color:var(--red)}
-.readout{font-family:var(--mono); font-size:.86rem; color:var(--ink); background:rgba(0,0,0,.3); border:1px solid var(--line); border-radius:8px; padding:10px 12px}
-.readout .k{color:var(--ink-faint)}
-input[type=range]{width:100%; accent-color:var(--cyan)}
-.status-lamp{width:11px; height:11px; border-radius:50%; display:inline-block; margin-right:8px; box-shadow:0 0 8px currentColor}
-.sim-note{font-size:.82rem; color:var(--ink-faint); padding:12px 20px; border-top:1px solid var(--line)}
-
-/* ============================= MISC ============================= */
-.dmi-console{
-  font-family:var(--mono); background:#020508; border:1px solid rgba(74,222,138,.25); border-radius:10px;
-  padding:20px 24px; color:var(--green); font-size:.92rem; line-height:2; margin:1.4rem 0;
-}
-.dmi-console .grey{color:var(--ink-faint)}
-.divider-note{
-  margin:2rem 0; padding:16px 20px; border-left:3px solid var(--amber); background:rgba(242,184,75,.06);
-  border-radius:0 10px 10px 0; font-size:.92rem; color:#e9dcc0;
-}
-.footer{padding:6vh 0 4vh; border-top:1px solid var(--line); color:var(--ink-faint); font-size:.85rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px}
-.reveal{opacity:0; transform:translateY(14px); transition:opacity .55s ease, transform .55s ease}
-.reveal.in{opacity:1; transform:none}
-</style>
-</head>
-<body>
-
-<div class="bg-field"></div>
-<div class="rail-grid"></div>
-
-<div class="shell">
-
-<!-- ======================= SIDEBAR TOC ======================= -->
-<aside class="toc">
-  <div class="toc-brand"><div class="toc-mark"></div><div class="toc-brand-text">KAVACH</div></div>
-  <div class="toc-sub">Train Collision Avoidance System</div>
-  <nav id="tocNav">
-    <div class="toc-group">
-      <a href="#s1" class="lvl1"><span class="n">1</span>Introduction</a>
-      <a href="#s1-1" class="lvl2"><span class="n">1.1</span>Accident History</a>
-      <a href="#s1-2" class="lvl2"><span class="n">1.2</span>Need for ATP</a>
-      <a href="#s1-3" class="lvl2"><span class="n">1.3</span>Safety Evolution</a>
-      <a href="#s1-4" class="lvl2"><span class="n">1.4</span>Pre-Kavach Systems</a>
-      <a href="#s1-6" class="lvl2"><span class="n">1.6</span>Why Kavach</a>
-      <a href="#s1-7" class="lvl2"><span class="n">1.7</span>Operating Challenges</a>
-    </div>
-    <div class="toc-group">
-      <a href="#s2" class="lvl1"><span class="n">2</span>Key Features</a>
-    </div>
-    <div class="toc-group">
-      <a href="#s3" class="lvl1"><span class="n">3</span>System Architecture</a>
-      <a href="#s3-1" class="lvl2"><span class="n">3.1</span>Trackside Subsystem</a>
-      <a href="#s3-1-1" class="lvl2"><span class="n">3.1.1</span>RFID Balise</a>
-      <a href="#s3-1-2" class="lvl2"><span class="n">3.1.2</span>Signal Interface Unit</a>
-      <a href="#s3-1-3" class="lvl2"><span class="n">3.1.3</span>Station Kavach</a>
-      <a href="#s3-1-4" class="lvl2"><span class="n">3.1.4</span>UHF Radio Link</a>
-      <a href="#s3-2" class="lvl2"><span class="n">3.2</span>Onboard Subsystem</a>
-      <a href="#s3-2-1" class="lvl2"><span class="n">3.2.1</span>Onboard Vital Computer</a>
-      <a href="#s3-2-2" class="lvl2"><span class="n">3.2.2</span>Driver Machine Interface</a>
-      <a href="#s3-2-3" class="lvl2"><span class="n">3.2.3</span>RFID Reader Array</a>
-      <a href="#s3-2-4" class="lvl2"><span class="n">3.2.4</span>Speed &amp; Distance Unit</a>
-      <a href="#s3-2-5" class="lvl2"><span class="n">3.2.5</span>Brake Interface Unit</a>
-    </div>
-    <div class="toc-group">
-      <a href="#s7" class="lvl1"><span class="n">7</span>Weather Resilience</a>
-    </div>
-    <div class="toc-group">
-      <a href="#s12" class="lvl1"><span class="n">12</span>Failure Analysis</a>
-    </div>
-  </nav>
-</aside>
-
-<!-- ======================= MAIN ======================= -->
-<main class="main">
-
-  <!-- HERO -->
-  <div class="hero reveal">
-    <div class="hero-tag"><span class="dot"></span>SIL-4 CERTIFIED · INDIGENOUS ATP</div>
-    <h1>Kavach <span class="accent">Train Collision Avoidance System</span></h1>
-    <p class="lede">A working reference on how India's indigenous Automatic Train Protection system prevents SPAD, enforces speed limits, and stops collisions — from balise electronics to onboard brake control.</p>
-    <div class="hero-meta">
-      <div><div class="v">₹30–50L</div><div class="k">Cost per route-km</div></div>
-      <div><div class="v">2oo3</div><div class="k">Voting architecture</div></div>
-      <div><div class="v">406–470</div><div class="k">MHz UHF band</div></div>
-      <div><div class="v">68,000+</div><div class="k">Route-km target network</div></div>
-    </div>
-  </div>
-
-  <!-- ================= SECTION 1 ================= -->
-  <section class="doc-section reveal" id="s1">
-    <div class="sec-head"><span class="sec-num">01</span><h2>Introduction</h2></div>
-    <p class="lede-block">Indian Railways operates one of the largest rail networks in the world. This section traces why automated protection became necessary, what came before Kavach, and the operating conditions Kavach was engineered against.</p>
-
-    <h3 class="sub" id="s1-1"><span class="sub-num">1.1</span>History of Railway Accidents in India</h3>
-    <p>Railway accident investigations have consistently shown that a majority of severe collisions originate from operational human error rather than infrastructure failure — Signal Passed At Danger (SPAD), excessive speed, miscommunication between station staff and loco pilots, and driver fatigue chief among them. These recurring causes exposed the limits of relying on visual signal observation alone.</p>
-    <div class="grid grid-4">
-      <div class="card c-red"><h4>🚨 SPAD</h4><p>Signal Passed At Danger</p></div>
-      <div class="card c-amber"><h4>⚠️ Overspeed</h4><p>Excessive speed violations</p></div>
-      <div class="card c-blue"><h4>📡 Miscommunication</h4><p>Station–pilot deadlocks</p></div>
-      <div class="card c-purple"><h4>😴 Fatigue</h4><p>Loco pilot response delay</p></div>
-    </div>
-
-    <h3 class="sub" id="s1-2"><span class="sub-num">1.2</span>Need for Automatic Train Protection</h3>
-    <p>As speeds crossed 110–130 km/h, the reaction window available to a loco pilot shrank accordingly — a human response delay of 1.5–2 seconds becomes safety-critical near a restrictive signal or speed-restricted zone. Automatic Train Protection continuously supervises movement, signal state, braking curves, and speed limits, warning the driver and intervening automatically when a limit is about to be breached.</p>
-    <div class="grid grid-4">
-      <div class="card c-cyan"><p>🚄 Continuous speed supervision</p></div>
-      <div class="card c-green"><p>🛑 Automatic brake intervention</p></div>
-      <div class="card c-blue"><p>📺 Cab signalling</p></div>
-      <div class="card c-purple"><p>📡 Train-to-train collision avoidance</p></div>
-    </div>
-
-    <h3 class="sub" id="s1-3"><span class="sub-num">1.3</span>Evolution of Railway Safety Systems</h3>
-    <div class="grid grid-3">
-      <div class="card"><h4>1950 – 1980</h4><p>Mechanical signalling, token systems, manual authorization, station-controlled operations.</p></div>
-      <div class="card"><h4>1980 – 2000</h4><p>Relay interlocking, colour-light signals, track circuits, improved communication.</p></div>
-      <div class="card c-cyan"><h4>2000 – Present</h4><p>Electronic Interlocking, TPWS, centralised monitoring, Kavach ATP.</p></div>
-    </div>
-
-    <h3 class="sub" id="s1-4"><span class="sub-num">1.4</span>Train Protection Before Kavach</h3>
-    <p>Before Kavach, Indian Railways trialled three distinct technologies — each solved part of the problem and exposed the next requirement.</p>
-
-    <div class="card c-cyan" style="margin-bottom:16px">
-      <h4>🚦 Auxiliary Warning System (AWS) — Mumbai Suburban</h4>
-      <p>Trackside permanent magnets and an onboard electromagnetic receiver generated an audible/visual cab warning at signals; unacknowledged warnings triggered automatic braking.</p>
-      <div class="grid grid-2" style="margin-top:10px">
-        <div><strong style="color:var(--green);font-size:.85rem">Advantages</strong><ul><li>Simple, low-cost, proven technology</li><li>Reduced SPAD incidents</li></ul></div>
-        <div><strong style="color:var(--red);font-size:.85rem">Limitations</strong><ul><li>Point-based only, no continuous supervision</li><li>No collision avoidance, unsuited to high speed</li></ul></div>
-      </div>
-    </div>
-
-    <div class="card c-amber" style="margin-bottom:16px">
-      <h4>📡 Anti-Collision Device (ACD) — Konkan Railway</h4>
-      <p>India's first indigenous collision-avoidance system: GPS positioning plus UHF radio let trains broadcast position, speed and direction to compute collision risk and trigger braking.</p>
-      <div class="grid grid-2" style="margin-top:10px">
-        <div><strong style="color:var(--green);font-size:.85rem">Advantages</strong><ul><li>Indigenous, train-to-train communication</li></ul></div>
-        <div><strong style="color:var(--red);font-size:.85rem">Limitations</strong><ul><li>GPS errors in tunnels/valleys/urban canyons</li><li>No SIL-4 certification, no EI integration</li></ul></div>
-      </div>
-    </div>
-
-    <div class="card c-green" style="margin-bottom:16px">
-      <h4>🚄 Train Protection &amp; Warning System (TPWS) — ETCS L1</h4>
-      <p>Eurobalises, trackside loops, and an onboard processor continuously supervise speed and braking curves, enforcing brakes on approach to a danger signal at excess speed.</p>
-      <div class="grid grid-2" style="margin-top:10px">
-        <div><strong style="color:var(--green);font-size:.85rem">Advantages</strong><ul><li>SIL-4 certified, internationally proven</li></ul></div>
-        <div><strong style="color:var(--red);font-size:.85rem">Limitations</strong><ul><li>₹50–60 lakh/km — too costly to scale nationally</li></ul></div>
-      </div>
-    </div>
-
-    <div class="divider-note">Kavach exists because no single prior system offered all four properties at once: SIL-4 safety, collision avoidance, Electronic Interlocking interoperability, and a cost low enough for nationwide deployment.</div>
-
-    <h3 class="sub" id="s1-6"><span class="sub-num">1.6</span>Why Indian Railways Developed Kavach</h3>
-    <div class="grid grid-3">
-      <div class="card c-green">
-        <h4>💰 Economic Viability</h4>
-        <div class="stat-row" style="margin-top:10px">
-          <div class="stat bad" style="flex:none;width:100%"><div class="v">₹1.5–2 Cr</div><div class="k">ETCS Level-2 / route-km</div></div>
-          <div class="stat good" style="flex:none;width:100%"><div class="v">₹30–50 L</div><div class="k">Kavach / route-km</div></div>
-        </div>
-        <p style="margin-top:4px">More than 70% cost reduction versus imported ATP.</p>
-      </div>
-      <div class="card c-cyan">
-        <h4>🇮🇳 Technological Sovereignty</h4>
-        <ul><li>Indigenous cryptographic keys</li><li>Full source-code ownership</li><li>Hardware design control, no foreign dependency</li></ul>
-      </div>
-      <div class="card c-amber">
-        <h4>🚄 Designed for Indian Conditions</h4>
-        <ul><li>Monsoon operation, dense fog</li><li>Up to 50°C ambient temperature</li><li>Mixed passenger/freight, high traffic density</li></ul>
-      </div>
-    </div>
-
-    <h3 class="sub" id="s1-7"><span class="sub-num">1.7</span>Operating Challenges</h3>
-    <div class="card c-red" style="margin-bottom:16px">
-      <h4>🚂 Heterogeneous Rolling Stock</h4>
-      <div class="grid grid-2" style="margin-top:8px">
-        <div><strong style="color:var(--green);font-size:.85rem">High-speed passenger</strong><ul><li>&gt;160 km/h, lightweight coaches</li><li>Short braking distance</li></ul></div>
-        <div><strong style="color:var(--amber);font-size:.85rem">Freight</strong><ul><li>5000+ tonnes, 58+ wagons</li><li>Long braking distance</li></ul></div>
-      </div>
-    </div>
-    <div class="grid grid-3">
-      <div class="card c-cyan"><h4>🌫 Dense Fog</h4><p>Visibility below 10 m in North Indian winters.</p></div>
-      <div class="card c-blue"><h4>🌧 Heavy Rain</h4><p>Flooded tracks affect signalling and trackside gear.</p></div>
-      <div class="card c-amber"><h4>🔥 Extreme Heat</h4><p>Electronics must survive up to 50°C.</p></div>
-    </div>
-    <p style="margin-top:1rem">Indian Railways runs 25 kV AC traction electrification: overhead lines generate electromagnetic fields strong enough to disturb wireless links, GPS receivers and trackside sensors — Kavach's electronics are shielded, EMC-compliant, and use redundant, industrial-grade RF modules to survive it.</p>
-  </section>
-
-  <!-- ================= SECTION 2 ================= -->
-  <section class="doc-section reveal" id="s2">
-    <div class="sec-head"><span class="sec-num">02</span><h2>Key Features of Kavach</h2></div>
-    <p class="lede-block">Kavach fuses cab signalling, continuous speed supervision, SPAD prevention, collision avoidance, RFID positioning, automatic horn control, and network-wide emergency braking into one SIL-4 platform.</p>
-    <div class="grid grid-3">
-      <div class="card c-cyan"><h4>🖥️ Cab Signalling</h4><p>Signal aspect, target speed, distance-to-target and next-signal status displayed directly in the cab.</p></div>
-      <div class="card c-green"><h4>⚡ Speed Supervision</h4><p>Enforces Maximum Permissible Speed and Temporary Speed Restrictions with real-time monitoring and automatic brake enforcement.</p></div>
-      <div class="card c-red"><h4>🚦 SPAD Prevention</h4><p>Detects a red-signal approach, warns the driver, monitors response, and applies automatic train stop.</p></div>
-      <div class="card c-amber"><h4>🚂 Collision Prevention</h4><p>Secure train-to-train and train-to-station wireless links protect against head-on and rear-end collisions.</p></div>
-      <div class="card c-purple"><h4>📯 Auto Whistling</h4><p>RFID tags identify level crossings and trigger the horn automatically.</p></div>
-      <div class="card c-blue"><h4>🆘 Emergency SOS</h4><p>A manual SOS broadcast halts every Kavach-equipped train within a 3 km radius.</p></div>
-    </div>
-  </section>
-
-  <!-- ================= SECTION 3 ================= -->
-  <section class="doc-section reveal" id="s3">
-    <div class="sec-head"><span class="sec-num">03</span><h2>System Architecture</h2></div>
-    <p class="lede-block">Kavach splits into two cooperating subsystems: fixed trackside infrastructure that senses and broadcasts safe movement authority, and onboard locomotive electronics that enforce it in real time.</p>
-
-    <!-- ============ 3.1 TRACKSIDE ============ -->
-    <h3 class="sub" id="s3-1"><span class="sub-num">3.1</span>Trackside (Wayside) Subsystem</h3>
-
-    <h4 class="minor" id="s3-1-1">3.1.1 RFID Balise — Why RFID Over GPS</h4>
-    <p>GPS gives absolute position but not always to the precision SIL-4 signalling demands.</p>
-    <div class="grid grid-2">
-      <div class="card c-red"><h4>Limitations of GPS</h4><ul><li>5–15 m position error</li><li>Blocked in tunnels</li><li>Multipath reflection in cities</li><li>Weather-related degradation</li><li>Not deterministic enough for SIL-4</li></ul></div>
-      <div class="card c-green"><h4>Advantages of RFID</h4><ul><li>Exact fixed-track reference</li><li>Works in tunnels and dense fog</li><li>Immune to satellite loss</li><li>Deterministic position update</li></ul></div>
-    </div>
-    <p>Kavach uses GPS for coarse positioning and RFID Balises for precise correction: every Balise pass recalibrates the onboard odometer.</p>
-
-    <div class="sim">
-      <div class="sim-head"><span class="t">SIMULATION — RFID BACKSCATTER ENERGY HARVESTING</span></div>
-      <div class="sim-body">
-        <canvas id="rfidCanvas" width="640" height="260"></canvas>
-        <div class="sim-controls">
-          <div class="row"><button class="btn" id="rfidPlay">▶ Run train pass</button></div>
-          <div class="readout"><span class="k">Coupling:</span> <span id="rfidCoupling">—</span></div>
-          <div class="readout"><span class="k">Balise state:</span> <span id="rfidState">IDLE — no power</span></div>
-          <div class="readout"><span class="k">Harvested voltage:</span> <span id="rfidVoltage">0.0 V</span></div>
-          <p style="font-size:.82rem;color:var(--ink-faint);margin:0">The Balise carries no battery. It powers up only inside the reader's near-field, then answers by backscatter — reflecting the reader's own carrier rather than transmitting.</p>
-        </div>
-      </div>
-      <div class="sim-note">Models near-field coupling strength against antenna separation as the locomotive's RFID reader passes overhead.</div>
-    </div>
-
-    <h4 class="minor">Internal Electronics Chain</h4>
-    <div class="flow">
-      <div class="flow-step hl-cyan">RF Energy from Train<span class="lbl">406–470 MHz field</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Ferrite Coil Antenna<span class="lbl">mutual inductive coupling</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Matching Network → RF Rectifier<span class="lbl">Schottky diodes, AC → DC</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Cockcroft–Walton Voltage Multiplier<span class="lbl">output 3–5 V DC</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-green">RFID IC — EEPROM + Controller + Security<span class="lbl">tag ID, segment ID, gradient, speed limit</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-cyan">Backscatter Modulator → Reflected RF<span class="lbl">1 = strong reflection · 0 = weak reflection</span></div>
-    </div>
-    <p>Because the tag never transmits, it needs no battery, no maintenance, and keeps working even submerged — the reader's field simply can't be jammed the way an active transmitter can.</p>
-
-    <h4 class="minor">EEPROM Payload</h4>
-    <div class="dmi-console">
-      <span class="grey">TAG_ID</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0x4F21A<br>
-      <span class="grey">SEGMENT</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;KM-142/DN<br>
-      <span class="grey">DIRECTION</span>&nbsp;&nbsp;&nbsp;UP<br>
-      <span class="grey">SPEED_LIM</span>&nbsp;&nbsp;110 km/h<br>
-      <span class="grey">GRADIENT</span>&nbsp;&nbsp;&nbsp;+0.4%<br>
-      <span class="grey">NEXT_BAL</span>&nbsp;&nbsp;&nbsp;&nbsp;780 m
-    </div>
-
-    <h4 class="minor" id="s3-1-2">3.1.2 Signal Interface Unit (SIU)</h4>
-    <p>Legacy relay- and lamp-based signals can't talk to a computerised ATP network. The SIU bridges that gap: it senses lamp current/voltage, isolates the field circuit, digitises the aspect, and forwards it over RS-485.</p>
-    <div class="flow horizontal">
-      <div class="flow-step">Wayside Signal</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Current/Voltage Sensing</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Opto-Isolation</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Safety MCU</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-green">RS-485 → Station Kavach</div>
-    </div>
-    <div class="grid grid-4">
-      <div class="card c-red"><h4>RED</h4><p>Stop</p></div>
-      <div class="card c-amber"><h4>YELLOW</h4><p>Caution</p></div>
-      <div class="card c-amber"><h4>DOUBLE YELLOW</h4><p>Advance caution</p></div>
-      <div class="card c-green"><h4>GREEN</h4><p>Proceed</p></div>
-    </div>
-    <p>Only light crosses the opto-isolation barrier, so traction surges and lightning transients on the field side can never reach the safety processor.</p>
-
-    <h4 class="minor" id="s3-1-3">3.1.3 Station Kavach Master Unit</h4>
-    <p>The central intelligence node: it fuses Electronic Interlocking data, SIU inputs, track circuits, point machines, and RFID/radio data to compute Movement Authority and broadcast it over UHF.</p>
-    <div class="sim">
-      <div class="sim-head"><span class="t">SIMULATION — 2-OUT-OF-3 VOTING &amp; FAILURE HANDLING</span></div>
-      <div class="sim-body">
-        <div>
-          <div class="grid grid-3" style="margin:0 0 14px">
-            <div class="card" style="padding:14px;text-align:center" id="procA_card"><div style="font-size:.78rem;color:var(--ink-faint);font-family:var(--mono)">PROCESSOR A</div><div id="procA_val" style="font-size:1.15rem;margin:6px 0;font-family:var(--mono)">BRAKE</div><button class="btn" data-proc="A">Toggle</button></div>
-            <div class="card" style="padding:14px;text-align:center" id="procB_card"><div style="font-size:.78rem;color:var(--ink-faint);font-family:var(--mono)">PROCESSOR B</div><div id="procB_val" style="font-size:1.15rem;margin:6px 0;font-family:var(--mono)">BRAKE</div><button class="btn" data-proc="B">Toggle</button></div>
-            <div class="card" style="padding:14px;text-align:center" id="procC_card"><div style="font-size:.78rem;color:var(--ink-faint);font-family:var(--mono)">PROCESSOR C</div><div id="procC_val" style="font-size:1.15rem;margin:6px 0;font-family:var(--mono)">NO BRAKE</div><button class="btn" data-proc="C">Toggle</button></div>
-          </div>
-          <canvas id="voteCanvas" width="440" height="130"></canvas>
-        </div>
-        <div class="sim-controls">
-          <div class="readout" style="font-size:1rem;text-align:center"><span class="status-lamp" id="voteLamp" style="background:var(--red);color:var(--red)"></span><span id="voteResult">MAJORITY: BRAKE</span></div>
-          <p style="font-size:.82rem;color:var(--ink-faint);margin:0">Toggle any processor. When one board disagrees with the other two — a bit-flip, a lockup, a hardware fault — the 2oo3 voting logic accepts the majority output and isolates the outlier instead of trusting a single point of failure.</p>
-        </div>
-      </div>
-      <div class="sim-note">Reflects the Triple Modular Redundancy used in both Station Kavach and the Onboard Vital Computer.</div>
-    </div>
-
-    <h4 class="minor" id="s3-1-4">3.1.4 Radio Towers &amp; UHF/LTE Communication</h4>
-    <p>Kavach operates in the 406–470 MHz UHF band, which propagates almost entirely by line-of-sight. Towers stand 30–45 m tall purely to raise the radio horizon over buildings, wagons, and terrain — not for coverage area alone.</p>
-    <div class="sim">
-      <div class="sim-head"><span class="t">SIMULATION — UHF LINE-OF-SIGHT &amp; TDMA SLOTTING</span></div>
-      <div class="sim-body">
-        <canvas id="uhfCanvas" width="640" height="280"></canvas>
-        <div class="sim-controls">
-          <div class="row"><button class="btn on" id="uhfToggle">⏸ Pause</button></div>
-          <div class="readout"><span class="k">Active TDMA slot:</span> <span id="uhfSlot" class="mono">TRAIN 1</span></div>
-          <div class="readout"><span class="k">Link status:</span> <span id="uhfLink">LOCKED — LoS clear</span></div>
-          <p style="font-size:.82rem;color:var(--ink-faint);margin:0">Each participant transmits only in its own time slot, so simultaneous trains never collide on the same frequency — collision-free, deterministic, low-latency safety messaging.</p>
-        </div>
-      </div>
-      <div class="sim-note">Tower height, antenna gain, and TDMA slotting together give Kavach its 5–10 km deterministic radio link.</div>
-    </div>
-    <div class="grid grid-2">
-      <div class="card c-cyan"><h4>Collinear Antenna</h4><p>6–12 dBi gain, 360° coverage, narrow vertical beamwidth — omnidirectional so link quality doesn't depend on train heading.</p></div>
-      <div class="card c-purple"><h4>GFSK Modulation</h4><p>Gaussian-filtered FSK gives better spectral efficiency, lower bit-error rate, and strong mobile-radio performance.</p></div>
-      <div class="card c-red"><h4>Lightning Arrestor</h4><p>Diverts strikes &gt;100 MV / 30 kA to earth before they reach RF transceivers.</p></div>
-      <div class="card c-green"><h4>Dual Redundant Radios</h4><p>Radio A/B run simultaneously; if one fails, the other takes over — no single point of failure.</p></div>
-    </div>
-    <p>Adjacent Station Kavach units are also linked by an Optical Fibre Cable ring, so station-to-station safety data keeps flowing even if a radio link degrades.</p>
-
-    <!-- ============ 3.2 ONBOARD ============ -->
-    <h3 class="sub" id="s3-2"><span class="sub-num">3.2</span>Train-Side (Onboard) Subsystem</h3>
-    <p>The onboard subsystem is Kavach's electronic equivalent of a loco pilot's brain, eyes, and reflexes — continuously fusing RFID, wheel-encoder, radar, radio and driver inputs and deciding, within milliseconds, whether the train is still operating safely.</p>
-    <div class="flow">
-      <div class="flow-step">RFID Reader + UHF Radio</div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-cyan">Onboard Vital Computer (2oo3)<span class="lbl">braking curve · speed supervision · MA enforcement</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Brake Interface Unit</div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-red">Pneumatic Brake</div>
-    </div>
-
-    <h4 class="minor" id="s3-2-1">3.2.1 Onboard Vital Computer (OVC)</h4>
-    <p>Also referred to as the TCAS processor — the central decision-making unit, classified SIL-4, running on a 2-out-of-3 hardware-voting architecture identical in principle to Station Kavach's.</p>
-    <div class="grid grid-2">
-      <div class="card c-cyan"><ul><li>Continuous position calculation</li><li>Speed supervision</li><li>Braking-curve generation</li><li>Movement-authority enforcement</li><li>Collision prediction</li></ul></div>
-      <div class="card c-green"><ul><li>Driver warning generation</li><li>Emergency brake activation</li><li>Event recording</li><li>Communication management</li><li>Safety diagnostics</li></ul></div>
-    </div>
-    <p>Processors are railway-certified (NXP PowerPC, ARM Cortex-R/A) with ECC-protected memory, lockstep CPU operation, and watchdog timers, running a Real-Time Operating System (VxWorks / Integrity / QNX / SafeRTOS) so braking calculations always pre-empt lower-priority tasks like logging.</p>
-
-    <h4 class="minor" id="s3-2-2">3.2.2 Driver Machine Interface (DMI)</h4>
-    <p>Brings cab signalling to the driver directly, cutting dependence on visual signal spotting during fog, rain, dust, or night operation.</p>
-    <div class="dmi-console">
-      <span class="grey">CURRENT SPEED</span>&nbsp;&nbsp;95 km/h<br>
-      <span class="grey">PERMISSIBLE</span>&nbsp;&nbsp;&nbsp;&nbsp;110 km/h<br>
-      <span class="grey">SIGNAL</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;GREEN<br>
-      <span class="grey">TARGET DIST</span>&nbsp;&nbsp;&nbsp;2200 m<br>
-      <span class="grey">MODE</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;FULL SUPERVISION
-    </div>
-    <div class="flow horizontal">
-      <div class="flow-step">Speed &gt; limit</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Visual alert</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Buzzer</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-red">Brake command</div>
-    </div>
-
-    <h4 class="minor" id="s3-2-3">3.2.3 RFID Reader &amp; Antenna Configuration</h4>
-    <p>Two independent reader antennas are mounted beneath the bogie, 200–600 mm above the Balise, aimed vertically downward for near-field coupling.</p>
-    <div class="flow">
-      <div class="flow-step">Antenna 1 detects tag</div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Antenna 2 detects same tag</div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-green">Detection order → travel direction<span class="lbl">A1→A2 forward · A2→A1 reverse</span></div>
-    </div>
-    <p>The dual layout doubles as hardware redundancy: if one reader fails, the other keeps supplying position data. Filtering algorithms reject noise from 25 kV traction lines, motors and switching converters.</p>
-
-    <h4 class="minor" id="s3-2-4">3.2.4 Speed and Distance Processing Unit (SDPU)</h4>
-    <p>Wheel encoders (1024–4096 pulses/revolution) give fine-grained speed and distance via Δd = 2πR·(N<sub>pulses</sub>/N<sub>PPR</sub>) — but assume perfect wheel–rail adhesion, which rain, oil, and leaf contamination break.</p>
-    <div class="sim">
-      <div class="sim-head"><span class="t">SIMULATION — WHEEL SLIP vs DOPPLER RADAR FUSION</span></div>
-      <div class="sim-body">
-        <canvas id="slipCanvas" width="640" height="240"></canvas>
-        <div class="sim-controls">
-          <div class="row"><label style="font-size:.82rem;color:var(--ink-dim)">Rain intensity</label></div>
-          <input type="range" id="rainSlider" min="0" max="100" value="20">
-          <div class="readout"><span class="k">Wheel encoder speed:</span> <span id="encSpeed">90.0 km/h</span></div>
-          <div class="readout"><span class="k">Doppler radar speed:</span> <span id="radSpeed">90.0 km/h</span></div>
-          <div class="readout"><span class="k">Fused (trusted) speed:</span> <span id="fusedSpeed" style="color:var(--green)">90.0 km/h</span></div>
-        </div>
-      </div>
-      <div class="sim-note">As slip grows, the encoder over-reads speed while radar keeps tracking true ground velocity — the OVC trusts radar once the gap exceeds a safe threshold.</div>
-    </div>
-
-    <h4 class="minor" id="s3-2-5">3.2.5 Brake Interface Unit (BIU)</h4>
-    <p>The final safety actuator: it turns an OVC decision into physical deceleration by regulating brake-pipe air pressure through electro-pneumatic valves.</p>
-    <table>
-      <thead><tr><th>Mode</th><th>Trigger</th><th>Behaviour</th></tr></thead>
-      <tbody>
-        <tr><td>Normal Service Brake (NSB)</td><td>Station approach, speed restriction</td><td>Gradual pressure reduction, smooth deceleration</td></tr>
-        <tr><td>Full Service Brake (FSB)</td><td>Approaching safety limit</td><td>Maximum braking while retaining train stability</td></tr>
-        <tr><td>Emergency Brake (EB)</td><td>Collision risk, SPAD, MA violation</td><td>Brake pipe vented to ~0 kg/cm² — maximum deceleration</td></tr>
-      </tbody>
-    </table>
-    <div class="sim">
-      <div class="sim-head"><span class="t">SIMULATION — EMERGENCY BRAKE PIPE VENTING</span></div>
-      <div class="sim-body">
-        <canvas id="brakeCanvas" width="640" height="220"></canvas>
-        <div class="sim-controls">
-          <button class="btn danger" id="ebTrigger">⛔ Trigger Emergency Brake</button>
-          <div class="readout"><span class="k">Brake pipe pressure:</span> <span id="bpPressure">5.0 kg/cm²</span></div>
-          <div class="readout"><span class="k">Train speed:</span> <span id="trainSpeed">110 km/h</span></div>
-          <p style="font-size:.82rem;color:var(--ink-faint);margin:0">Even if the driver doesn't react and communication is lost, this is the fail-safe: pipe pressure collapses, brake cylinders apply throughout the rake, and the train sheds speed to a stop.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SECTION 7 ================= -->
-  <section class="doc-section reveal" id="s7">
-    <div class="sec-head"><span class="sec-num">07</span><h2>Working During Rainy Season &amp; Adverse Weather</h2></div>
-    <p class="lede-block">India's monsoon, fog, lightning and heat push railway electronics harder than almost anywhere else. Kavach is built as an all-weather, all-terrain, fail-safe platform around that reality.</p>
-
-    <table>
-      <thead><tr><th>Hazard</th><th>Impact</th><th>Mitigation</th></tr></thead>
-      <tbody>
-        <tr><td>Heavy rain</td><td>Wheel slip, RF attenuation</td><td>RFID + Doppler radar fusion</td></tr>
-        <tr><td>Dense fog</td><td>Signal visibility loss</td><td>Cab signalling (DMI)</td></tr>
-        <tr><td>Lightning</td><td>Voltage surges</td><td>SPD + gas discharge tube + isolation</td></tr>
-        <tr><td>Flooding</td><td>Balise submersion</td><td>IP68-sealed RFID</td></tr>
-        <tr><td>Heat &amp; dust</td><td>Thermal stress</td><td>Industrial-grade, -20°C to +70°C components</td></tr>
-      </tbody>
-    </table>
-
-    <h4 class="minor">7.1 Heavy Rain &amp; Waterlogging</h4>
-    <p>Traditional track circuits detect occupancy by passing current through the rails — water accumulation creates leakage paths that can cause false occupancy readings. RFID Balises sidestep this: sealed in IP68 enclosures, they need no batteries and keep answering the reader's field even submerged.</p>
-    <div class="flow horizontal">
-      <div class="flow-step">Heavy rain → track flooding</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step c-red" style="border-color:rgba(242,104,91,.4)">Track circuit — possible failure</div><div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-green">Kavach RFID — position still available</div>
-    </div>
-
-    <h4 class="minor">Dense Fog Operation</h4>
-    <p>Winter visibility in North India can fall below 10 m — historically a major driver of SPAD incidents. Cab signalling removes the dependency on seeing the signal at all: the DMI shows aspect, distance, target speed and movement authority regardless of what's visible outside the windscreen.</p>
-
-    <h4 class="minor">Thunderstorms &amp; Lightning</h4>
-    <div class="flow">
-      <div class="flow-step hl-red">Lightning strike<span class="lbl">&gt;100 MV, &gt;30,000 A</span></div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">Lightning arrestor</div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step">SPD stage 1 → gas discharge tube → SPD stage 2</div>
-      <div class="flow-arrow"><div class="pulse"></div></div>
-      <div class="flow-step hl-green">Protected electronics</div>
-    </div>
-
-    <div class="grid grid-3">
-      <div class="card"><h4>Thermal Protection</h4><p>Extended-temperature ICs and heat sinks rated to 50°C+ ambient.</p></div>
-      <div class="card"><h4>Dust Protection</h4><p>IP65/IP67 sealed enclosures.</p></div>
-      <div class="card"><h4>Vibration Protection</h4><p>Shock-mounted electronics for continuous track vibration.</p></div>
-    </div>
-  </section>
-
-  <!-- ================= SECTION 12 ================= -->
-  <section class="doc-section reveal" id="s12">
-    <div class="sec-head"><span class="sec-num">12</span><h2>Failure Analysis &amp; Risk Assessment</h2></div>
-    <p class="lede-block">Railway signalling follows the fail-safe principle: every abnormal condition must resolve toward a safe state. FMEA (Failure Mode and Effects Analysis) identifies what can go wrong, its effect, and Kavach's mitigation.</p>
-
-    <div class="grid grid-2">
-      <div class="card c-cyan">
-        <h4>RFID Reader Failure</h4>
-        <p>Antenna cable damage, connector corrosion, reader fault, Balise misalignment.</p>
-        <p><strong style="color:var(--green)">Mitigation:</strong> OVC falls back to encoder + radar odometry; speed capped at 30 km/h until a valid tag is next detected.</p>
-      </div>
-      <div class="card c-green">
-        <h4>UHF Radio Failure</h4>
-        <p>Hardware fault, RF interference, antenna damage, jamming, power loss.</p>
-        <p><strong style="color:var(--green)">Mitigation:</strong> last valid Movement Authority is held; Normal Service Brake auto-applies if the link isn't restored within 5 seconds.</p>
-      </div>
-      <div class="card c-amber">
-        <h4>Wheel Encoder Failure</h4>
-        <p>Cable breakage, sensor damage, misalignment, pulse loss.</p>
-        <p><strong style="color:var(--green)">Mitigation:</strong> cross-checked continuously against Doppler radar; a mismatch beyond threshold raises a fault, alerts the driver, and initiates safe braking.</p>
-      </div>
-      <div class="card c-red">
-        <h4>OVC Processor Failure</h4>
-        <p>Cosmic-radiation bit flips, memory corruption, lockup, clock failure.</p>
-        <p><strong style="color:var(--green)">Mitigation:</strong> 2oo3 voting isolates the outlier board; the remaining two continue operating safely (see simulation above).</p>
-      </div>
-    </div>
-
-    <div class="stat-row">
-      <div class="stat"><div class="v">5 s</div><div class="k">Radio-loss timeout before NSB</div></div>
-      <div class="stat"><div class="v">30 km/h</div><div class="k">Speed cap on RFID loss</div></div>
-      <div class="stat good"><div class="v">2oo3</div><div class="k">Fault-tolerant voting</div></div>
-      <div class="stat bad"><div class="v">0 kg/cm²</div><div class="k">Brake-pipe pressure on EB</div></div>
-    </div>
-    <p>Redundancy, diagnostics, fail-safe logic and automatic brake intervention together keep Kavach at SIL-4 integrity through hardware failures, communication loss, and adverse weather alike.</p>
-  </section>
-
-  <div class="footer">
-    <span>Kavach / Train Collision Avoidance System — reference build</span>
-    <span class="mono">SIL-4 · 2oo3 · RFID + UHF + GPS</span>
-  </div>
-
-</main>
-</div>
-
+:root{color-scheme:dark;--bg:#080e1b;--panel:#111c2c;--line:#25354b;--text:#ecf3fc;--muted:#98abc0;--green:#30d6a0;--gold:#f8bd56;--blue:#65a9ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#17283d 0,transparent 60%),var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit;color:inherit}button{background:#23354b;border:1px solid #344960;border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:650}button:hover:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.42;cursor:not-allowed}button.primary{background:#0a7d61;border-color:#33cba2}button.gold{background:#f8bd56;color:#201609;border-color:#f8bd56}button.danger{background:#742f3d;border-color:#a64c5b}input,select{background:#0b1523;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}a{color:var(--blue)}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(26px,4vw,44px);letter-spacing:-1.4px}h2{font-size:19px}h3{font-size:14px}small,.muted{color:var(--muted)}.mono{font-variant-numeric:tabular-nums}.green{color:var(--green)}.goldtext{color:var(--gold)}.red{color:#ff929e}.hidden,[hidden]{display:none!important}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:0}.stack{display:grid;gap:12px}.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:15px;min-width:0}.tag{display:inline-block;padding:3px 8px;border-radius:5px;background:#253950;color:#c6d7e9;font-size:11px;white-space:nowrap}.logo{width:36px;height:36px;object-fit:contain;vertical-align:middle;background:#dce6f3;border-radius:8px;padding:3px}.logo.big{width:75px;height:75px}.logo.fallback{display:inline-grid;place-items:center;background:#26384e;color:#eaf3ff;font-weight:800;font-size:11px;border:1px solid #526279}.logo.big.fallback{font-size:20px}.brand{font-weight:850;letter-spacing:1px;color:var(--green)}header{position:sticky;top:0;z-index:8;background:#0a1322ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px max(12px,calc((100vw - 1520px)/2));display:flex;gap:10px;align-items:center;flex-wrap:wrap}main{max-width:1520px;margin:auto;padding:16px}.hero{max-width:1000px;margin:40px auto}.hero .panel{padding:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}.team-choice{min-height:86px;display:flex;flex-direction:column;align-items:center;gap:7px}.team-choice.selected{border:2px solid var(--green);background:#174333}.team-choice .logo{width:45px;height:45px}.notice{background:#233044;border:1px solid #3b5069;padding:11px;border-radius:8px;color:#d8e6f6;overflow-wrap:anywhere}.notice.warn{background:#3c3021;border-color:#765c31;color:#ffdfa0}.auction-grid{display:grid;grid-template-columns:minmax(210px,1fr) minmax(320px,1.65fr) minmax(230px,1.05fr);align-items:start;gap:12px}.scroll{max-height:450px;overflow:auto;overscroll-behavior:contain}.short{max-height:255px}.teamline{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.teamline:last-child{border-bottom:0}.teamline.mine{color:var(--green)}.playerphoto{width:116px;height:126px;object-fit:contain;background:#1b2c42;border-radius:12px}.playerhead{display:flex;align-items:center;gap:16px}.scorebig{font-size:clamp(34px,6vw,64px);font-weight:850;letter-spacing:-2px;line-height:1.05}.timer{height:8px;background:#29364a;border-radius:9px;overflow:hidden}.timer>div{height:100%;background:var(--green);width:0%;transition:width .1s linear}.bidbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bidbar button{min-height:61px;font-size:17px}.bidbar small{display:block;color:inherit;font-size:11px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stat{background:#0c1524;border-radius:8px;padding:9px}.stat strong{display:block;font-size:18px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tabs button.active{background:#185a50;border-color:var(--green)}.tablewrap{overflow:auto;max-width:100%}table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}th{color:var(--muted);font-size:11px;white-space:nowrap;background:#111c2c;position:sticky;top:0}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}.event{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.event:last-child{border:0}.match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}.match .right{text-align:right}.match strong{font-size:17px}.match:last-child{border:0}.champion{background:linear-gradient(120deg,#1c392f,#142134 65%,#40321e);border-color:#a58b42;text-align:center;padding:30px}.champion .logo{width:100px;height:100px}.champion h1{color:var(--gold)}.toast{position:fixed;bottom:15px;right:15px;max-width:min(420px,92vw);padding:14px;border:1px solid #556c86;background:#22364e;border-radius:10px;z-index:20;box-shadow:0 8px 24px #0006;overflow-wrap:anywhere}dialog{border:1px solid #435a73;border-radius:15px;background:#111c2c;color:var(--text);width:min(950px,96vw);max-height:90dvh;overflow:auto;padding:18px}dialog::backdrop{background:#000b}.voicepanel{margin-top:12px}.voicepeer{display:flex;align-items:center;gap:8px;padding:5px 0}.voicepeer button{font-size:12px;padding:5px 8px}.voicepeer .logo{width:26px;height:26px}.mini{font-size:12px;padding:5px 8px}.mobile-nav{display:none}.errorbox{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field{display:grid;gap:5px}.xi-list{display:grid;gap:5px}.xi-row{display:flex;align-items:center;gap:7px;padding:6px;border-bottom:1px solid var(--line)}.xi-row button{padding:5px 8px}.xi-row .grow{overflow-wrap:anywhere}.plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.plan-grid select{width:100%;font-size:12px}.ballchips{display:flex;flex-wrap:wrap;gap:5px}.ballchip{padding:5px 8px;border:1px solid #3d5269;border-radius:7px;background:#26384a;font-weight:700}.ballchip.wicket{background:#712d42}.ballchip.boundary{background:#116549}.full{width:100%}details{margin-top:10px}summary{cursor:pointer;color:var(--blue)}@media(max-width:1050px){.auction-grid{grid-template-columns:1fr 1.6fr}.auction-grid>.rightpanel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}}@media(max-width:700px){main{padding:10px}header{padding:9px;gap:6px}.hero{margin:12px auto}.hero .panel{padding:14px}.grid2,.auction-grid{grid-template-columns:1fr}.auction-grid>.rightpanel{grid-column:auto;display:block}.mobile-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.mobile-nav button{white-space:nowrap}.auction-grid>[data-pane]{display:none}.auction-grid>[data-pane].mobile-active{display:block}.bidcontrols{position:sticky;bottom:0;background:#111c2cf5;padding:10px 0;z-index:5}.playerphoto{width:80px;height:95px}.stats{grid-template-columns:repeat(3,1fr)}.scroll{max-height:55vh}.team-grid{grid-template-columns:repeat(3,1fr)}.plan-grid{grid-template-columns:repeat(2,1fr)}.panel{padding:12px}.match{gap:5px}.match .logo{width:28px;height:28px}.match strong{font-size:14px}button{min-height:38px}.xi-row button{min-height:32px}.brand{font-size:12px}}
+</style></head><body>
+<header><div class="brand">IPL ARENA <span class="muted">/ 07</span></div><span id="health" class="tag">Connecting…</span><span id="conn" class="tag">Offline</span><div class="grow"></div><span id="roomlabel" class="mono muted"></span><button id="invite" hidden>Copy invite</button><button id="disconnect" hidden>Exit room</button></header>
+<main>
+<section id="home" class="hero stack"><div><span class="tag">MULTIPLAYER • VIRTUAL AUCTION</span><h1>Build your squad.<br><span class="green">Win the tournament.</span></h1><p class="muted">Ten franchises. ₹125 crore virtual purse each. Historical ball-by-ball cricket. One champion.</p></div><div class="panel stack"><div class="row between"><h2>Join or create a private room</h2><button id="refresh" class="mini">Refresh server</button></div><div id="bootnote" class="notice">Loading player database and team metadata…</div><div class="row"><div class="field grow"><label for="code">Room code (leave empty to create)</label><input id="code" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false"></div><button id="lookup">Check room</button></div><div id="roominfo" class="muted"></div><div id="choices" class="team-grid"></div><div class="row"><button class="primary" id="create" disabled>Create room</button><button class="gold" id="join" disabled>Join room</button><label class="row"><input id="demo" type="checkbox"> Solo demo</label></div><div id="saved" class="stack"></div><p class="muted">Invite only people you know. No real-money wagering or payouts. Saved browser credentials allow you to reconnect.</p></div></section>
+<section id="game" hidden><div id="banner" class="notice" hidden></div><section id="lobby" hidden class="stack"><div class="panel"><div class="row between"><div><h1>Private lobby</h1><p class="muted" id="lobbyCount"></p></div><div id="lobbyActions" class="row"></div></div><div id="lobbyTeams" class="team-grid"></div></div></section>
+<section id="auction" hidden><nav class="mobile-nav" id="mobileNav"><button data-mobile="bid">Auction</button><button data-mobile="teams">Teams</button><button data-mobile="squad">My squad</button><button data-mobile="market">Market</button></nav><div class="auction-grid">
+<aside class="panel" data-pane="teams"><h2>Franchises</h2><div id="teamlist" class="scroll"></div><p class="muted">Select a team to inspect its squad.</p></aside>
+<div data-pane="bid" class="stack mobile-active"><div class="panel stack"><div class="row between"><span id="setName" class="tag"></span><span id="progress" class="muted mono"></span></div><div id="player" class="playerhead"></div><div id="playerStats"></div><div id="bidInfo" class="stack"></div><div class="row between"><span class="muted">Time remaining</span><strong id="time" class="mono">—</strong></div><div class="timer"><div id="timerFill"></div></div><div class="bidcontrols"><div class="bidbar"><button id="standard" class="primary">Standard</button><button id="aggressive" class="gold">Aggressive</button></div><div class="row between" style="margin-top:8px"><button id="skip">Skip player</button><span id="skipCount" class="muted"></span></div><p id="bidReason" class="muted" style="margin:8px 0 0"></p></div><div id="hostActions" class="row"></div></div><div class="panel"><h2>Live activity</h2><div id="events" class="scroll short"></div></div></div>
+<aside class="rightpanel stack" data-pane="squad"><div class="panel"><div id="myTitle" class="row"></div><div id="myStats" class="stats"></div><div id="mySquad" class="scroll"></div></div><div class="panel" id="marketPanel"><div class="row between"><h2>Player market</h2><span id="marketCount" class="tag"></span></div><div id="marketTabs" class="tabs"><button data-market="upcoming" class="active">Next</button><button data-market="set">Set</button><button data-market="sold">Sold</button><button data-market="unsold">Unsold</button><button data-market="all">All</button></div><input class="full" id="marketSearch" placeholder="Search players"><div id="market" class="scroll"></div></div></aside></div></section>
+<section id="selection" hidden class="stack"><div class="panel"><div class="row between"><div><h1>Playing XI</h1><p class="muted">Choose eleven players and arrange their batting order.</p></div><div class="row"><button id="autoXI">Server auto-select</button><button id="resetXI">Reload saved XI</button></div></div><div id="xiStatus" class="notice"></div><div class="grid2" style="margin-top:12px"><div><h2>Available squad</h2><div id="xiPool" class="scroll"></div></div><div><h2>Batting order</h2><div id="xiList" class="xi-list"></div></div></div><div class="grid2" style="margin-top:12px"><div class="field"><label for="captain">Captain</label><select id="captain"></select></div><div class="field"><label for="keeper">Wicketkeeper</label><select id="keeper"></select></div><div class="field"><label for="impact">Bench nomination (not simulated)</label><select id="impact"></select></div><div class="field"><label for="planMode">Bowling plan</label><select id="planMode"><option value="auto">Automatic historical selection</option><option value="manual">Manual 20-over plan</option></select></div></div><div id="plan" class="plan-grid" hidden></div><div class="row" style="margin-top:12px"><button id="saveXI" class="primary">Save playing XI</button><span id="xiSaved" class="muted"></span></div></div><div class="panel"><h2>All franchise readiness</h2><div id="allXI"></div><div id="selectionSim" class="row"></div></div></section>
+<section id="tournament" hidden class="stack"><div id="champion" class="panel champion" hidden></div><div class="panel"><div class="row between"><div><h1>Tournament</h1><p id="tournamentProgress" class="muted"></p></div><div class="row" id="simActions"></div></div><div class="timer"><div id="tournamentFill"></div></div><div id="simError" class="red errorbox"></div></div><div class="grid2"><div class="panel"><h2>Points table</h2><div id="standings" class="tablewrap"></div></div><div class="panel"><h2>Playoffs</h2><div id="playoffs"></div></div></div><div class="grid2"><div class="panel"><h2>Orange Cap</h2><div id="batLeaders" class="tablewrap"></div></div><div class="panel"><h2>Purple Cap</h2><div id="bowlLeaders" class="tablewrap"></div></div></div><div class="panel"><div class="row between"><h2>Completed fixtures</h2><select id="matchFilter"><option value="all">All matches</option><option value="mine">My franchise</option><option value="playoffs">Playoffs</option></select></div><div id="matches" class="scroll"></div></div><div class="panel" id="analysisPanel" hidden><h2>Tournament analysis</h2><div id="analysis"></div></div></section>
+<section id="blocked" class="panel" hidden><h2>Auction needs attention</h2><p class="muted">The server could not complete the squads. Review the last server events and backend logs.</p><div id="blockedEvents"></div></section>
+<section id="voice" class="panel voicepanel"><div class="row between"><div><h2>Private room voice</h2><p class="muted">Optional audio with invited players. Microphone off by default.</p></div><button id="voiceJoin">Join voice</button></div><p class="muted" id="voiceHint">Direct peer audio may reveal network information to other participants. Use only with people you know. No audio is recorded by this frontend.</p><div class="row" id="voiceControls" hidden><button id="mic">Mic off</button><button id="speaker">Speaker off</button><button id="voiceLeave">Leave voice</button></div><button id="hostVoice" hidden class="mini">Disable voice</button><div id="voicePeers"></div><div id="audio"></div></section>
+</section></main>
+<dialog id="detail"><div class="row between"><h2 id="detailTitle">Details</h2><button id="closeDetail">Close</button></div><div id="detailBody"></div></dialog><div id="toast" class="toast" role="status" hidden></div>
 <script>
-/* ================= reveal-on-scroll ================= */
-const io = new IntersectionObserver((entries)=>{
-  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
-},{threshold:.08});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-
-/* ================= TOC active-link tracking ================= */
-const tocLinks = [...document.querySelectorAll('#tocNav a')];
-const targets = tocLinks.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
-const tocObs = new IntersectionObserver((entries)=>{
-  entries.forEach(entry=>{
-    const id = '#'+entry.target.id;
-    const link = tocLinks.find(a=>a.getAttribute('href')===id);
-    if(!link) return;
-    if(entry.isIntersecting){ tocLinks.forEach(l=>l.classList.remove('active')); link.classList.add('active'); }
-  });
-},{rootMargin:'-15% 0px -70% 0px'});
-targets.forEach(t=>tocObs.observe(t));
-
-/* ================= util ================= */
-function ctxOf(id){ const c=document.getElementById(id); if(!c) return null; return c.getContext('2d'); }
-function clear(ctx,c){ ctx.clearRect(0,0,c.width,c.height); }
-
-/* ================= RFID BACKSCATTER SIM ================= */
-(function(){
-  const c = document.getElementById('rfidCanvas'); if(!c) return;
-  const ctx = c.getContext('2d');
-  let running=false, t=0;
-  const trackY = 200;
-  function draw(){
-    clear(ctx,c);
-    ctx.fillStyle='#040810'; ctx.fillRect(0,0,c.width,c.height);
-    // track
-    ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(20,trackY); ctx.lineTo(c.width-20,trackY); ctx.stroke();
-    // balise
-    const bx=c.width/2;
-    ctx.fillStyle='#f2b84b'; ctx.fillRect(bx-22,trackY-6,44,12);
-    ctx.fillStyle='#8a9bb3'; ctx.font='11px monospace'; ctx.textAlign='center';
-    ctx.fillText('BALISE', bx, trackY+28);
-
-    // train position
-    const span = c.width-140;
-    const tx = 70 + (running ? (t%span) : span*0.15);
-    const dist = Math.abs(tx-bx);
-    const coupling = Math.max(0, 1 - dist/90);
-
-    // field rings when coupled
-    if(coupling>0.03){
-      for(let i=0;i<3;i++){
-        const r = 14 + i*14 + (t*1.4)%14;
-        ctx.beginPath(); ctx.arc(bx, trackY, r, 0, Math.PI*2);
-        ctx.strokeStyle = `rgba(63,216,224,${coupling*(0.5-i*0.13)})`;
-        ctx.lineWidth=2; ctx.stroke();
-      }
-    }
-    // locomotive
-    ctx.fillStyle= coupling>0.15 ? '#4ade8a' : '#3fd8e0';
-    ctx.fillRect(tx-30, trackY-46, 60, 34);
-    ctx.fillStyle='#020508'; ctx.fillRect(tx-30,trackY-46,60,8);
-    // reader antenna
-    ctx.fillStyle='#f2685b'; ctx.fillRect(tx-6, trackY-12, 12, 8);
-
-    const state = coupling>0.6 ? 'DATA TRANSFER — backscatter active' : coupling>0.08 ? 'ENERGIZED — harvesting RF' : 'IDLE — no power';
-    document.getElementById('rfidState').textContent = state;
-    document.getElementById('rfidCoupling').textContent = (coupling*100).toFixed(0)+'%';
-    document.getElementById('rfidVoltage').textContent = (coupling*4.2).toFixed(1)+' V';
-
-    if(running){ t+=3.4; if(t>span+200){ running=false; document.getElementById('rfidPlay').textContent='▶ Run train pass'; t=0; } requestAnimationFrame(draw); }
-  }
-  document.getElementById('rfidPlay').addEventListener('click', ()=>{
-    running = !running;
-    document.getElementById('rfidPlay').textContent = running ? '⏸ Running…' : '▶ Run train pass';
-    if(running){ t=0; draw(); }
-  });
-  draw();
-})();
-
-/* ================= 2oo3 VOTING SIM ================= */
-(function(){
-  const c = document.getElementById('voteCanvas'); if(!c) return;
-  const ctx = c.getContext('2d');
-  const state = {A:true,B:true,C:false}; // true = BRAKE
-  function render(){
-    Object.keys(state).forEach(k=>{
-      document.getElementById('proc'+k+'_val').textContent = state[k] ? 'BRAKE' : 'NO BRAKE';
-      document.getElementById('proc'+k+'_val').style.color = state[k] ? '#f2685b' : '#4ade8a';
-    });
-    const votes = Object.values(state).filter(Boolean).length;
-    const majority = votes>=2;
-    const dissenting = Object.keys(state).filter(k=> state[k]!==majority);
-    document.getElementById('voteResult').textContent = 'MAJORITY: '+(majority?'BRAKE':'NO BRAKE')+(dissenting.length? '  ·  ISOLATED: '+dissenting.join(','):'');
-    const lamp = document.getElementById('voteLamp');
-    lamp.style.background = majority ? '#f2685b' : '#4ade8a';
-    lamp.style.color = majority ? '#f2685b' : '#4ade8a';
-
-    clear(ctx,c);
-    const keys=['A','B','C']; const w=c.width/3;
-    keys.forEach((k,i)=>{
-      const x=w*i + w/2;
-      ctx.strokeStyle = dissenting.includes(k) ? '#f2685b' : 'rgba(255,255,255,.15)';
-      ctx.lineWidth = dissenting.includes(k)? 2.5:1.5;
-      ctx.beginPath(); ctx.moveTo(x,20); ctx.lineTo(x,70); ctx.stroke();
-      ctx.fillStyle = state[k] ? '#f2685b' : '#4ade8a';
-      ctx.beginPath(); ctx.arc(x,20,9,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#8a9bb3'; ctx.font='11px monospace'; ctx.textAlign='center';
-      ctx.fillText(k,x,90);
-      ctx.beginPath(); ctx.moveTo(x,70); ctx.lineTo(c.width/2,100); ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.stroke();
-    });
-    ctx.fillStyle = majority ? '#f2685b' : '#4ade8a';
-    ctx.beginPath(); ctx.arc(c.width/2,110,11,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#5b6b82'; ctx.font='10px monospace'; ctx.fillText('VOTE', c.width/2, 128);
-  }
-  document.querySelectorAll('[data-proc]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ const p=btn.dataset.proc; state[p]=!state[p]; render(); });
-  });
-  render();
-})();
-
-/* ================= UHF LoS + TDMA SIM ================= */
-(function(){
-  const c = document.getElementById('uhfCanvas'); if(!c) return;
-  const ctx = c.getContext('2d');
-  let running=true, t=0;
-  const slots=['TRAIN 1','TRAIN 2','TRAIN 3','STATION'];
-  function draw(){
-    clear(ctx,c);
-    ctx.fillStyle='#040810'; ctx.fillRect(0,0,c.width,c.height);
-    const towerX=c.width*0.18, trainX=c.width*0.82, baseY=220;
-    // ground
-    ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(10,baseY); ctx.lineTo(c.width-10,baseY); ctx.stroke();
-    // tower
-    ctx.strokeStyle='#8a9bb3'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.moveTo(towerX,baseY); ctx.lineTo(towerX,50); ctx.stroke();
-    ctx.fillStyle='#3fd8e0'; ctx.beginPath(); ctx.arc(towerX,46,6,0,Math.PI*2); ctx.fill();
-    // LoS line
-    ctx.strokeStyle='rgba(63,216,224,.35)'; ctx.setLineDash([5,5]);
-    ctx.beginPath(); ctx.moveTo(towerX,60); ctx.lineTo(trainX,baseY-40); ctx.stroke();
-    ctx.setLineDash([]);
-    // expanding waves
-    const slotIdx = Math.floor(t/60)%4;
-    for(let i=0;i<3;i++){
-      const r=(t*2 + i*40)%140;
-      ctx.beginPath(); ctx.arc(towerX,46,r,0,Math.PI*2);
-      ctx.strokeStyle=`rgba(74,222,138,${Math.max(0,0.5-r/280)})`; ctx.stroke();
-    }
-    // train
-    ctx.fillStyle='#f2b84b'; ctx.fillRect(trainX-26,baseY-56,52,32);
-    ctx.fillStyle='#020508'; ctx.fillRect(trainX-26,baseY-56,52,7);
-    ctx.fillStyle='#5b6b82'; ctx.font='11px monospace'; ctx.textAlign='center';
-    ctx.fillText('LOCO',trainX,baseY-62);
-    ctx.fillText('BASE STATION',towerX,baseY+18);
-
-    // TDMA bar
-    const barY=20, barW=c.width-80, barX=40, seg=barW/4;
-    for(let i=0;i<4;i++){
-      ctx.fillStyle = i===slotIdx ? 'rgba(74,222,138,.85)' : 'rgba(255,255,255,.08)';
-      ctx.fillRect(barX+seg*i, barY, seg-4, 14);
-      ctx.fillStyle= i===slotIdx? '#04150c':'#5b6b82'; ctx.font='9px monospace';
-      ctx.fillText(slots[i], barX+seg*i+seg/2-2, barY+11);
-    }
-    document.getElementById('uhfSlot').textContent = slots[slotIdx];
-    if(running){ t+=1.6; requestAnimationFrame(draw); }
-  }
-  document.getElementById('uhfToggle').addEventListener('click', (e)=>{
-    running=!running;
-    e.target.textContent = running? '⏸ Pause':'▶ Resume';
-    e.target.classList.toggle('on', running);
-    if(running) draw();
-  });
-  draw();
-})();
-
-/* ================= WHEEL SLIP vs RADAR SIM ================= */
-(function(){
-  const c = document.getElementById('slipCanvas'); if(!c) return;
-  const ctx = c.getContext('2d');
-  const slider = document.getElementById('rainSlider');
-  const trueSpeed=90;
-  function render(){
-    const rain = +slider.value;
-    const slip = (rain/100) * 14; // km/h overshoot
-    const enc = trueSpeed + slip;
-    const rad = trueSpeed + (Math.random()-0.5)*0.6;
-    const gap = enc-rad;
-    const fused = gap>5 ? rad : (enc+rad)/2;
-
-    document.getElementById('encSpeed').textContent = enc.toFixed(1)+' km/h';
-    document.getElementById('radSpeed').textContent = rad.toFixed(1)+' km/h';
-    document.getElementById('fusedSpeed').textContent = fused.toFixed(1)+' km/h'+(gap>5?'  (radar trusted)':'');
-
-    clear(ctx,c);
-    const baseY=190, scale=3.2, originX=60;
-    ctx.strokeStyle='rgba(255,255,255,.1)';
-    for(let s=0;s<=120;s+=20){ const y=baseY-s*scale*0.6; ctx.beginPath(); ctx.moveTo(originX,y); ctx.lineTo(c.width-20,y); ctx.stroke();
-      ctx.fillStyle='#5b6b82'; ctx.font='10px monospace'; ctx.fillText(s,20,y+3); }
-    // bars
-    const bw=70;
-    function bar(x,val,color,label){
-      const h = val*scale*0.6;
-      ctx.fillStyle=color; ctx.fillRect(x, baseY-h, bw, h);
-      ctx.fillStyle='#dce6f2'; ctx.font='11px monospace'; ctx.textAlign='center';
-      ctx.fillText(val.toFixed(1), x+bw/2, baseY-h-8);
-      ctx.fillStyle='#8a9bb3'; ctx.fillText(label, x+bw/2, baseY+18);
-    }
-    bar(originX+40, enc, '#f2685b', 'ENCODER');
-    bar(originX+40+bw+40, rad, '#3fd8e0', 'RADAR');
-    bar(originX+40+2*(bw+40), fused, '#4ade8a', 'FUSED');
-
-    requestAnimationFrame(render);
-  }
-  slider.addEventListener('input', ()=>{});
-  render();
-})();
-
-/* ================= EMERGENCY BRAKE SIM ================= */
-(function(){
-  const c = document.getElementById('brakeCanvas'); if(!c) return;
-  const ctx = c.getContext('2d');
-  let pressure=5.0, speed=110, ebActive=false, t=0;
-  function draw(){
-    if(ebActive){
-      pressure = Math.max(0, pressure - 0.09);
-      speed = Math.max(0, speed - 1.05);
-      if(pressure<=0 && speed<=0){ ebActive=false; }
-    }
-    document.getElementById('bpPressure').textContent = pressure.toFixed(2)+' kg/cm²';
-    document.getElementById('trainSpeed').textContent = Math.round(speed)+' km/h';
-
-    clear(ctx,c);
-    // pressure gauge
-    const gx=110, gy=110, r=70;
-    ctx.beginPath(); ctx.arc(gx,gy,r,Math.PI*0.75,Math.PI*2.25); ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=10; ctx.stroke();
-    const frac = pressure/5;
-    ctx.beginPath(); ctx.arc(gx,gy,r,Math.PI*0.75,Math.PI*0.75+frac*Math.PI*1.5); ctx.strokeStyle= pressure<1.5?'#f2685b': pressure<3.5?'#f2b84b':'#4ade8a'; ctx.lineWidth=10; ctx.stroke();
-    ctx.fillStyle='#dce6f2'; ctx.font='16px monospace'; ctx.textAlign='center'; ctx.fillText(pressure.toFixed(1),gx,gy+6);
-    ctx.fillStyle='#5b6b82'; ctx.font='10px monospace'; ctx.fillText('BP kg/cm²',gx,gy+26);
-
-    // speed deceleration bar
-    const bx=240, by=40, bw=c.width-280, bh=26;
-    ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.strokeRect(bx,by,bw,bh);
-    ctx.fillStyle = speed<20? '#4ade8a' : speed<70 ? '#f2b84b':'#3fd8e0';
-    ctx.fillRect(bx,by,bw*(speed/110),bh);
-    ctx.fillStyle='#dce6f2'; ctx.font='11px monospace'; ctx.textAlign='left'; ctx.fillText('TRAIN SPEED', bx, by-6);
-
-    // status text
-    ctx.textAlign='left'; ctx.font='12px monospace';
-    ctx.fillStyle = ebActive? '#f2685b' : (pressure<=0.01 && speed<=0.01 ? '#4ade8a' : '#8a9bb3');
-    ctx.fillText(ebActive? 'EMERGENCY BRAKE ACTIVE — VENTING' : (pressure<=0.01?'TRAIN STOPPED':'BRAKE PIPE NOMINAL'), bx, by+60);
-
-    requestAnimationFrame(draw);
-  }
-  document.getElementById('ebTrigger').addEventListener('click', ()=>{
-    pressure=5.0; speed=110; ebActive=true;
-  });
-  draw();
-})();
-</script>
-</body>
-</html>
+'use strict';
+const API='https://newipl.onrender.com';
+const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keys=['CSK','MI','RCB','KKR','GT','SRH','RR','DC','PBKS','LSG'];
+const names=['Chennai Super Kings','Mumbai Indians','Royal Challengers Bengaluru','Kolkata Knight Riders','Gujarat Titans','Sunrisers Hyderabad','Rajasthan Royals','Delhi Capitals','Punjab Kings','Lucknow Super Giants'];
+let meta=Object.fromEntries(keys.map((k,i)=>[k,{name:names[i],logo:null}])), P={}, coverage={}, historyLoaded=false, catalogReady=false, S=null, session=null, ws=null, online=false, reconnectTimer, retry=0, generation=0, offset=0, selected='CSK', availability=null, busy=false, marketMode='upcoming', mobilePane='bid', lastPlayer=null, lastPhase=null, draft=null, draftDirty=false, draftRoom=null, matchData=null, playback=null, playbackIndex=0, playbackInnings=0, toastTimer;
+const storage={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+function randomId(){const b=crypto.getRandomValues(new Uint8Array(32));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+let device=storage.get('arenaV7.device',null);if(typeof device!=='string'||!(/^[A-Za-z0-9_-]{32,128}$/).test(device)){device=randomId();storage.set('arenaV7.device',device)}
+const savedRooms=()=>storage.get('arenaV7.rooms',{});function remember(s){const all=savedRooms();all[s.code]={code:s.code,team:s.team,token:s.token,device:s.device};if(!storage.set('arenaV7.rooms',all))toast('Browser storage unavailable. Reconnection may not survive a refresh.');storage.set('arenaV7.last',s.code)}
+const cr=v=>v!=null&&Number.isFinite(Number(v))?'₹'+(Number(v)/100).toFixed(2)+' Cr':'—';const overs=b=>`${Math.floor((b||0)/6)}.${(b||0)%6}`;const pname=id=>P[id]?.name??`Player ${id}`;const teamName=k=>meta[k]?.name??k??'—';
+function safeUrl(s,onlyLogo=false){try{const u=new URL(s,API);if(u.protocol!=='https:'||u.username||u.password)return '';if(onlyLogo&&(u.origin!==API||!/^\/logos\/(csk|mi|rcb|kkr|gt|srh|rr|dc|pbks|lsg)\.(png|webp|svg)$/.test(u.pathname)))return '';return u.href}catch{return ''}}
+function logo(k,big=false){const url=meta[k]?.logo&&safeUrl(meta[k].logo,true);return url?`<img class="logo ${big?'big':''}" src="${esc(url)}" alt="${esc(k)} logo" loading="lazy" data-logo="${esc(k)}">`:`<span class="logo fallback ${big?'big':''}" aria-label="${esc(k)} logo unavailable">${esc(k||'—')}</span>`}
+document.addEventListener('error',e=>{if(e.target.matches?.('img[data-logo]')){const s=document.createElement('span');s.className=e.target.className+' fallback';s.textContent=e.target.dataset.logo;e.target.replaceWith(s)}else if(e.target.matches?.('img.playerphoto'))e.target.hidden=true},true);
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
+function html(id,v){const el=$(id);if(el.innerHTML!==v){const y=el.scrollTop,x=el.scrollLeft;el.innerHTML=v;el.scrollTop=y;el.scrollLeft=x}}
+function show(id,on){$(id).hidden=!on}
+function table(headers,rows){return `<table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+async function api(path,body,auth=false){const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(auth){if(!session)throw Error('Not in a room');headers.Authorization=`Bearer ${session.token}`;headers['X-Arena-Device']=session.device}const r=await fetch(API+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(60000),cache:'no-store'});const text=await r.text();if(!r.ok)throw Error(`${r.status}: ${text.slice(0,300)}`);try{return JSON.parse(text)}catch{throw Error('Invalid server response')}}
+async function boot(){catalogReady=false;renderHome();$('health').textContent='Waking server…';try{const h=await api('/healthz');historyLoaded=!!h.historical;$('health').textContent=historyLoaded?'Server online • data ready':'Server online • data missing';const [players,teams]=await Promise.all([api('/api/players'),api('/api/teams')]);P=Object.fromEntries(players.map(p=>[p.id,p]));meta=teams;catalogReady=true;renderHome();try{const cov=await api('/api/history-coverage');coverage=Object.fromEntries((cov.players||[]).map(p=>[p.id,p]));historyLoaded=!!cov.loaded;if(S)render()}catch(e){toast('Historical coverage report unavailable: '+e.message)} }catch(e){$('health').textContent='Server unavailable';$('bootnote').textContent='Could not reach backend. Check Render deployment and ALLOWED_ORIGINS. '+e.message;toast('Server connection failed. Retry using Refresh server.')}}
+function renderHome(){html('choices',keys.map(k=>`<button class="team-choice ${selected===k?'selected':''}" data-team="${k}" ${availability?.teams?.[k]?'disabled':''}>${logo(k)}<strong>${k}</strong><small>${availability?.teams?.[k]?'Taken':esc(teamName(k))}</small></button>`).join(''));$('create').disabled=!catalogReady||busy;$('join').disabled=!catalogReady||busy||!(/^[A-F0-9]{6}$/i.test($('code').value.trim()));if(catalogReady)$('bootnote').textContent=`${Object.keys(P).length} players • ${historyLoaded?'Historical data loaded':'Historical data not loaded'} • ${keys.filter(k=>meta[k]?.logo).length}/10 team logo files available`;html('saved',Object.values(savedRooms()).map(s=>`<div class="row between"><span>${esc(s.code)} · ${esc(s.team)}</span><button data-rejoin="${esc(s.code)}">Reconnect</button><button class="mini" data-forget="${esc(s.code)}">Forget</button></div>`).join(''))}
+$('code').addEventListener('input',()=>{$('code').value=$('code').value.toUpperCase().replace(/[^A-F0-9]/g,'');availability=null;$('roominfo').textContent='';renderHome()});
+async function lookup(){const code=$('code').value.trim();if(!/^[A-F0-9]{6}$/.test(code))return toast('Enter a six-character room code');try{availability=await api('/api/rooms/'+code);if(availability.teams?.[selected])selected=keys.find(k=>!availability.teams[k])??selected;$('roominfo').textContent=`Room ${code} • ${availability.phase} • ${Object.values(availability.teams).filter(Boolean).length} human franchises`;renderHome()}catch(e){toast(e.message)}}
+async function enter(mode,code){if(busy)return;busy=true;renderHome();try{let payload={team:selected,device};let path='/api/rooms';if(mode!=='create'){code=(code||$('code').value).trim().toUpperCase();if(!/^[A-F0-9]{6}$/.test(code))throw Error('Invalid room code');const prev=savedRooms()[code];if(prev){payload={team:prev.team,device:prev.device||device,token:prev.token}}path+=`/${code}/join`}else payload.demo=$('demo').checked;const r=await api(path,payload);session={code:r.code,team:r.team,token:r.token,device:payload.device};remember(session);S=r.state;draft=null;draftDirty=false;draftRoom=null;lastPhase=null;lastPlayer=null;show('home',false);show('game',true);show('disconnect',true);show('invite',true);$('roomlabel').textContent=`${session.code} / ${session.team}`;render();connect()}catch(e){toast(e.message)}finally{busy=false;renderHome()}}
+function connect(){if(!session)return;clearTimeout(reconnectTimer);const g=++generation;online=false;const socket=new WebSocket(API.replace(/^https/,'wss')+'/ws/'+session.code);ws=socket;$('conn').textContent='Connecting';socket.onopen=()=>{if(g!==generation)return;socket.send(JSON.stringify({token:session.token,device:session.device}))};socket.onmessage=e=>{if(g!==generation)return;try{const m=JSON.parse(e.data);if(m.type==='state'){online=true;retry=0;S=m.state;offset=S.serverTime*1000-Date.now();$('conn').textContent='Connected';render()}else if(m.type==='error'){toast(m.message||'Action rejected');if(autoAwait){autoAwait=false}if(voiceJoining){voiceJoining=false;renderVoice()}}else if(m.type.startsWith('voice_'))void onVoice(m).catch(e=>toast('Voice: '+e.message))}catch(e){toast('Invalid server message')}};socket.onerror=()=>{};socket.onclose=e=>{if(g!==generation)return;online=false;stopVoice(false);$('conn').textContent='Disconnected';if(S)render();if(e.code===4001||e.code===4003||e.code===4004){toast(e.code===4001?'Session opened elsewhere. Exit and reconnect manually.':'Session no longer accepted. Exit and check room.');return}reconnectTimer=setTimeout(connect,Math.min(15000,1000*2**Math.min(retry++,4)))}}
+function send(action,extra={}){if(!online||ws?.readyState!==WebSocket.OPEN){toast('Not connected. Wait for reconnection.');return false}ws.send(JSON.stringify({action,...extra}));return true}
+function action(a,x={}){return send(a,{...x,actionId:randomId()})}
+function exit(){stopVoice(true);++generation;clearTimeout(reconnectTimer);ws?.close();ws=null;session=null;S=null;online=false;draft=null;stopPlayback();$('detail').close();show('home',true);show('game',false);show('invite',false);show('disconnect',false);$('roomlabel').textContent='';$('conn').textContent='Offline';renderHome()}
+function remaining(){return S?.paused?Math.max(0,S.remain||0):Math.max(0,(S?.deadline||0)-(Date.now()+offset)/1000)}
+function my(){return S?.teams?.[session?.team]??{squad:[],xi:[]}}
+function host(){return S?.host===session?.team}
+function soldPrice(id){return S?.sold?.[id]?.price}
+function squadRows(ids){return ['BAT','WK','AR','BOWL'].map(role=>{const a=(ids||[]).filter(id=>P[id]?.role===role);return a.length?`<h3 style="margin-top:12px">${role} <span class="muted">${a.length}</span></h3>${a.map(id=>`<div class="teamline"><span class="grow">${esc(pname(id))}<small> ${P[id]?.overseas?'OS':'IND'}</small></span><strong>${cr(soldPrice(id))}</strong></div>`).join('')}`:''}).join('')||'<p class="muted">No players acquired.</p>'}
+function render(){if(!S||!session)return;if(S.teamMetadata)meta=S.teamMetadata;const phase=S.phase;show('lobby',phase==='lobby');show('auction',phase==='auction');show('selection',phase==='selection');show('tournament',['tournament','finished'].includes(phase));show('blocked',phase==='blocked');show('banner',!online);$('banner').textContent='Connection lost or authenticating. Bidding is disabled until the server confirms your session.';if(phase==='lobby')renderLobby();if(phase==='auction')renderAuction();if(phase==='selection')renderSelection();if(['tournament','finished'].includes(phase))renderTournament();if(phase==='blocked')html('blockedEvents',(S.events||[]).slice(-10).reverse().map(e=>`<p>${esc(e.text)}</p>`).join(''));renderVoice();lastPhase=phase}
+function renderLobby(){const humans=keys.filter(k=>S.teams[k].human);$('lobbyCount').textContent=`${humans.length} human players • ${10-humans.length} AI teams${S.demo?' • solo demo':''}`;html('lobbyTeams',keys.map(k=>{const t=S.teams[k];return `<div class="panel"><div class="row">${logo(k)}<strong>${k}${k===session.team?' (You)':''}</strong></div><p class="muted">${t.human?(t.connected?'Connected':'Disconnected'):'AI if unclaimed'}</p><span class="tag">${t.human?(t.ready?'Ready':'Not ready'):'Bot'}</span>${k===S.host?' <span class="tag">Host</span>':''}</div>`}).join(''));html('lobbyActions',`<button data-act="ready" class="primary" ${!online?'disabled':''}>${my().ready?'Not ready':'Ready'}</button>${host()?`<button data-act="start" class="gold" ${!online||humans.length<(S.demo?1:2)||!humans.every(k=>S.teams[k].ready&&S.teams[k].connected)?'disabled':''}>Start auction</button>${timerControls()}`:''}`)}
+function timerControls(){return `<button data-timer="3" class="mini" ${!online||S.bidSeconds===3?'disabled':''}>3 sec</button><button data-timer="5" class="mini" ${!online||S.bidSeconds===5?'disabled':''}>5 sec</button>`}
+function renderAuction(){const t=my(),p=P[S.current];html('teamlist',keys.map(k=>{const a=S.teams[k];return `<div class="teamline ${k===session.team?'mine':''}">${logo(k)}<button class="mini" data-inspect="${k}">${k}</button><div class="grow"><strong>${cr(a.purse)}</strong><br><small>${a.squad.length}/24 · ${a.indian} IND · ${a.overseas} OS · ${a.wk} WK</small><br><small>${a.human?(a.connected?'Human · online':'Human · offline'):'AI'}</small></div></div>`}).join(''));$('setName').textContent=S.setName||'Auction';$('progress').textContent=`Lot ${S.lot||0} · ${S.cursor||0}/${S.total||0}`;if(p&&(lastPlayer!==S.current||lastPhase!=='auction')){lastPlayer=S.current;const photo=p.photo&&safeUrl(p.photo);html('player',`${photo?`<img class="playerphoto" src="${esc(photo)}" alt="${esc(p.name)}" referrerpolicy="no-referrer">`:''}<div class="grow"><span class="tag">${esc(p.role)} · ${p.overseas?'Overseas':'Indian'} · ${p.capped?'Capped':'Uncapped'}</span><h1 style="font-size:clamp(25px,4vw,38px);margin:6px 0">${esc(p.name)}</h1><p class="muted">${esc(p.country||'')} · ${esc(p.position||'')}</p></div><div class="stat"><small>RATING</small><strong class="goldtext">${esc(p.rating)}</strong></div>`);const stats=Object.entries(p.stats||{}).filter(([,v])=>v);html('playerStats',`<div class="stats"><div class="stat"><small>Base price</small><strong>${cr(p.base)}</strong></div><div class="stat"><small>Style</small><strong style="font-size:14px">${esc(p.bowling_style||coverage[p.id]?.bowlingType||'Unknown')}</strong></div><div class="stat"><small>Historical balls</small><strong>${coverage[p.id]?.battingDeliveries??'—'}</strong></div></div><details><summary>Season statistics & previous prices</summary><div class="tablewrap">${table(['Season','Runs','SR','Wkts','Econ'],stats.map(([y,v])=>[esc(y),esc(v.runs??'—'),esc(v.strike_rate??'—'),esc(v.wickets??'—'),esc(v.economy??'—')]))}</div>${(p.history||[]).map(x=>`<p class="muted">${esc(x.year)} · ${cr(x.price)}</p>`).join('')||'<p class="muted">No past prices provided.</p>'}${p.estimated?'<p class="muted">Catalog statistics may be estimated.</p>':''}</details>`)}
+html('bidInfo',`<div class="row between"><div><small>${S.highest?'CURRENT BID':'OPENING PRICE'}</small><div class="scorebig goldtext">${cr(S.highest?S.bid:p?.base)}</div></div><div>${S.highest?`${logo(S.highest,true)}<p class="muted">${esc(S.highest)} leads</p>`:'<span class="tag">Awaiting bid</span>'}</div></div><div class="row between"><span class="muted">Your purse: <strong>${cr(t.purse)}</strong></span><span class="muted">AI: ${esc(S.strategySource||'local')}</span></div>`);const cap=S.maxBids?.[session.team], skipped=(S.skipVotes||[]).includes(session.team), leading=S.highest===session.team, eligible=online&&!S.paused&&remaining()>0&&!skipped&&!leading&&Number.isFinite(cap);$('standard').innerHTML=`${cr(S.nextBid)}<small>Standard bid</small>`;$('aggressive').innerHTML=`${cr(S.aggressiveBid)}<small>Aggressive bid</small>`;$('standard').disabled=!eligible||S.nextBid>cap;$('aggressive').disabled=!eligible||S.aggressiveBid>cap;$('skip').disabled=!online||S.paused||remaining()<=0;$('skip').textContent=skipped?'Cancel skip':'Skip player';$('skipCount').textContent=`${(S.skipVotes||[]).filter(k=>S.teams[k]?.connected).length}/${keys.filter(k=>S.teams[k].human&&S.teams[k].connected).length} connected humans skipped`;$('bidReason').textContent=!online?'Disconnected':S.paused?'Auction paused':leading?'Your franchise is the highest bidder.':skipped?'Cancel your skip to bid.':`Maximum legal bid: ${cap==null?'—':cr(cap)}${S.nextBid>cap?' · reserve or squad constraints prevent bidding':''}`;html('hostActions',host()?`<button data-act="pause" ${!online?'disabled':''}>${S.paused?'Resume':'Pause'}</button>${timerControls()}${S.demo?'<button data-act="demo_finish" class="mini">Finish demo</button>':''}`:'');html('events',(S.events||[]).slice().reverse().map(e=>`<div class="event"><span class="tag">${esc(e.kind)}</span> ${esc(e.text)}</div>`).join(''));html('myTitle',`${logo(session.team)}<h2 style="margin:0">My squad · ${session.team}</h2>`);html('myStats',[[t.squad.length,'Players'],[t.indian,'Indian'],[t.overseas,'Overseas'],[t.wk,'WK'],[t.bowling,'Bowlers'],[cr(t.purse),'Purse']].map(([v,l])=>`<div class="stat"><small>${l}</small><strong style="font-size:16px">${esc(v)}</strong></div>`).join(''));html('mySquad',squadRows(t.squad));renderMarket();mobileLayout()}
+function mobileLayout(){document.querySelectorAll('[data-pane]').forEach(el=>el.classList.toggle('mobile-active',el.dataset.pane===(mobilePane==='market'?'squad':mobilePane)));document.querySelectorAll('[data-mobile]').forEach(b=>b.classList.toggle('active',b.dataset.mobile===mobilePane));if(innerWidth<=700){$('marketPanel').hidden=mobilePane==='squad';document.querySelector('.rightpanel>.panel').hidden=mobilePane==='market'}else{$('marketPanel').hidden=false;document.querySelector('.rightpanel>.panel').hidden=false}}
+function renderMarket(){if(!S||S.phase!=='auction')return;let ids=marketMode==='upcoming'?S.upcoming||[]:marketMode==='set'?S.currentPool?.ids||[]:marketMode==='sold'?Object.keys(S.sold||{}).sort((a,b)=>S.sold[b].sequence-S.sold[a].sequence).map(Number):marketMode==='unsold'?S.unsold||[]:Object.keys(P).map(Number);const q=$('marketSearch').value.toLowerCase();ids=ids.filter(id=>pname(id).toLowerCase().includes(q));$('marketCount').textContent=ids.length+' players';html('market',ids.map(id=>{const p=P[id],sale=S.sold?.[id];return `<div class="teamline"><div class="grow"><strong>${esc(pname(id))}</strong><br><small>${esc(p?.role)} · ${p?.rating??'—'} · ${p?.overseas?'OS':'IND'}</small></div>${sale?`${logo(sale.team)}<strong>${cr(sale.price)}</strong>`:`<span>${cr(p?.base)}</span>`}${marketMode==='unsold'&&!sale?`<button class="mini" data-nominate="${id}" ${!online?'disabled':''}>Nominate</button>`:''}</div>`}).join('')||'<p class="muted">No matching players.</p>');document.querySelectorAll('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===marketMode))}
+function placeBid(aggressive){if(!S||S.phase!=='auction')return;const amount=aggressive?S.aggressiveBid:S.nextBid;if(!Number.isInteger(amount))return;action('bid',{player:S.current,lot:S.lot,version:S.version,amount})}
+let autoAwait=false;
+function resetDraft(){const t=my();draft={xi:[...(t.xi||[])],captain:t.captain,keeper:t.keeper,impact:t.impact??null,plan:t.bowlingPlan?[...t.bowlingPlan]:null};draftDirty=false;draftRoom=session.code;autoAwait=false}
+function optionList(ids,val,blank=false){return (blank?'<option value="">None</option>':'')+ids.map(id=>`<option value="${id}" ${Number(val)===id?'selected':''}>${esc(pname(id))}</option>`).join('')}
+function xiCheck(ids){const os=ids.filter(id=>P[id]?.overseas).length,wk=ids.filter(id=>P[id]?.role==='WK').length,bowl=ids.filter(id=>['BOWL','AR'].includes(P[id]?.role)).length,missing=historyLoaded?ids.filter(id=>coverage[id]&&coverage[id].battingDeliveries===0):[];return {os,wk,bowl,missing,valid:ids.length===11&&new Set(ids).size===11&&os<=4&&wk>=1&&bowl>=5}}
+function renderSelection(){const t=my();if(!draft||draftRoom!==session.code||(!draftDirty&&JSON.stringify(draft.xi)!==JSON.stringify(t.xi))||(autoAwait&&JSON.stringify(draft.xi)!==JSON.stringify(t.xi))){resetDraft()}const ids=draft.xi,c=xiCheck(ids);if(!ids.includes(draft.captain))draft.captain=ids[0]??null;if(!ids.includes(draft.keeper)||P[draft.keeper]?.role!=='WK')draft.keeper=ids.find(id=>P[id]?.role==='WK')??null;if(ids.includes(draft.impact))draft.impact=null;html('xiStatus',`${ids.length}/11 selected · ${c.os}/4 overseas · ${c.wk} wicketkeepers · ${c.bowl}/5+ bowlers${c.missing.length?' <span class="red">Missing historical data: '+esc(c.missing.map(pname).join(', '))+'</span>':''}`);html('xiPool',(t.squad||[]).map(id=>`<div class="xi-row"><div class="grow"><strong>${esc(pname(id))}</strong><br><small>${esc(P[id]?.role)} · ${P[id]?.rating} · ${P[id]?.overseas?'OS':'IND'} · ${coverage[id]?.battingDeliveries??'—'} historical balls</small></div><button data-xi-add="${id}" ${ids.includes(id)||ids.length>=11?'disabled':''}>Add</button></div>`).join(''));html('xiList',ids.map((id,i)=>`<div class="xi-row"><span class="tag">${i+1}</span><span class="grow">${esc(pname(id))}</span><button data-xi-move="${i},-1" ${i===0?'disabled':''} aria-label="Move up">↑</button><button data-xi-move="${i},1" ${i===ids.length-1?'disabled':''} aria-label="Move down">↓</button><button data-xi-remove="${id}">×</button></div>`).join(''));html('captain',optionList(ids,draft.captain,true));$('captain').value=draft.captain??'';html('keeper',optionList(ids.filter(id=>P[id]?.role==='WK'),draft.keeper,true));$('keeper').value=draft.keeper??'';html('impact',optionList(t.squad.filter(id=>!ids.includes(id)),draft.impact,true));$('impact').value=draft.impact??'';$('planMode').value=draft.plan?'manual':'auto';show('plan',!!draft.plan);if(draft.plan){const bowlers=ids.filter(id=>['BOWL','AR'].includes(P[id]?.role));html('plan',draft.plan.map((id,i)=>`<div><label>Over ${i+1}</label><select data-plan="${i}">${optionList(bowlers,id,true)}</select></div>`).join(''));document.querySelectorAll('[data-plan]').forEach(el=>el.value=draft.plan[+el.dataset.plan]??'')}
+const planOK=!draft.plan||draft.plan.length===20&&draft.plan.every((id,i)=>ids.includes(id)&&['BOWL','AR'].includes(P[id]?.role)&&id!==draft.plan[i-1]&&draft.plan.filter(x=>x===id).length<=4);$('saveXI').disabled=!online||!c.valid||!draft.captain||!draft.keeper||!planOK;$('xiSaved').textContent=!planOK?'Invalid plan: max four overs each, no consecutive overs.':draftDirty?'Unsaved local changes.':'Showing saved XI.';$('autoXI').disabled=!online;html('allXI',keys.map(k=>{const a=S.teams[k],x=xiCheck(a.xi||[]);return `<div class="teamline">${logo(k)}<span>${k}</span><span class="grow">${a.xi?.length||0}/11 selected</span><span class="${x.valid&&!x.missing.length?'green':'red'}">${!x.valid?'Invalid XI':x.missing.length?`${x.missing.length} missing histories`:'Ready'}</span><button class="mini" data-inspect="${k}">View</button></div>`}).join(''));html('selectionSim',simButtons(true))}
+function simButtons(selection=false){if(!host())return '<p class="muted">Host controls tournament simulation.</p>';const disabled=!online||S.simulationPending||selection&&draftDirty||!historyLoaded;return `<button class="primary" data-sim="next" ${disabled?'disabled':''}>Next match</button><button data-sim="league" ${disabled||S.matches?.length>=70?'disabled':''}>Simulate league</button><button class="gold" data-sim="all" ${disabled?'disabled':''}>Simulate tournament</button>${selection&&draftDirty?'<small>Save your XI before starting.</small>':''}`}
+function renderTournament(){const n=S.matches?.length||0;$('tournamentProgress').textContent=`${n}/74 matches · ${S.simulationPending?'Simulation running…':S.phase==='finished'?'Tournament complete':'Ready'}`;$('tournamentFill').style.width=`${n/74*100}%`;$('simError').textContent=S.simulationError||'';html('simActions',S.phase==='finished'?'':simButtons());show('champion',S.phase==='finished'&&!!S.champion);if(S.champion){const f=S.matches?.find(m=>m.id===73);html('champion',`<span class="tag">TOURNAMENT CHAMPION</span><div style="margin:12px">${logo(S.champion,true)}</div><h1>${esc(teamName(S.champion))}</h1><p>Won the final ${esc(f?.winningMargin?'by '+f.winningMargin:'')}</p><button class="gold" data-match="73">Final scorecard</button>`)}html('standings',table(['Team','P','W','L','Pts','NRR'],(S.standings||[]).map(t=>[`${logo(t.team)} ${esc(t.team)}`,esc(t.played),esc(t.wins),esc(t.losses),`<strong>${t.points}</strong>`,esc(Number(t.nrr).toFixed(3))])));html('playoffs',['Qualifier 1','Eliminator','Qualifier 2','Final'].map(stage=>{const m=S.matches?.find(x=>x.stage===stage);return `<div class="event"><small>${stage}</small><div class="row">${m?`${logo(m.teams[0])} ${m.teams[0]} vs ${logo(m.teams[1])} ${m.teams[1]} <span class="green">${esc(m.winner)} won</span><button data-match="${m.id}" class="mini">Score</button>`:'<span class="muted">Pending</span>'}</div></div>`}).join(''));const b=S.leaders?.batting||[],w=S.leaders?.bowling||[];html('batLeaders',table(['Player','R','Avg','SR','6s'],b.slice(0,10).map(x=>[esc(pname(x.id)),esc(x.runs),esc(x.average),esc(x.sr),esc(x.sixes)])));html('bowlLeaders',table(['Player','W','Econ','Avg','Best'],w.slice(0,10).map(x=>[esc(pname(x.id)),esc(x.wickets),esc(x.economy),esc(x.average),esc(x.best?.join('/'))])));renderMatches();show('analysisPanel',S.phase==='finished'&&(S.analysisPending||S.tournamentAnalysis||S.analysisError));const a=S.tournamentAnalysis;html('analysis',a?`<p>${esc(a.summary)}</p>${[...(a.highlights||[]),...(a.tactics||[])].map(x=>`<p>• ${esc(x)}</p>`).join('')}`:esc(S.analysisPending?'Optional Gemini analysis in progress…':S.analysisError||''))}
+function renderMatches(){const filter=$('matchFilter').value;html('matches',(S?.matches||[]).filter(m=>filter==='all'||filter==='mine'&&m.teams.includes(session.team)||filter==='playoffs'&&m.stage!=='League').map(m=>`<div class="match"><div>${logo(m.teams[0])} ${m.teams[0]}<br><strong>${m.scores[0].runs}/${m.scores[0].wickets}</strong> <small>(${overs(m.scores[0].balls)})</small></div><div style="text-align:center"><small>#${m.id+1} · ${esc(m.stage)}</small><br><span class="green">${esc(m.winner)} won</span><br><button class="mini" data-match="${m.id}">Scorecard</button></div><div class="right">${m.teams[1]} ${logo(m.teams[1])}<br><strong>${m.scores[1].runs}/${m.scores[1].wickets}</strong> <small>(${overs(m.scores[1].balls)})</small></div></div>`).join('')||'<p class="muted">No completed matches.</p>')}
+function openDetail(title,body){stopPlayback();$('detailTitle').textContent=title;html('detailBody',body);if(!$('detail').open)$('detail').showModal()}
+function inspect(k){const t=S.teams[k];openDetail(teamName(k),`<div class="row">${logo(k,true)}<strong>${cr(t.purse)} left · ${t.squad.length} players</strong></div>${squadRows(t.squad)}<h3 style="margin-top:15px">Playing XI</h3>${(t.xi||[]).map((id,i)=>`<p>${i+1}. ${esc(pname(id))}</p>`).join('')}`)}
+function inningsCard(i,k){return `<div class="panel"><div class="row">${logo(k)}<h2>${esc(k)} ${i.runs}/${i.wickets} (${overs(i.balls)})</h2></div><div class="tablewrap">${table(['Batter','Status','R','B','4s','6s','SR'],Object.entries(i.bat||{}).map(([id,b])=>[esc(pname(id)),esc(b.out?b.dismissal||'out':b.entered?'not out':'did not bat'),esc(b.runs),esc(b.balls),esc(b.fours),esc(b.sixes),esc(b.sr??'—')]))}</div><p class="muted">Extras ${i.extras} · ${esc(JSON.stringify(i.extraBreakdown||{}))}</p><h3>Bowling</h3><div class="tablewrap">${table(['Bowler','O','M','R','W','Econ','Wd','Nb'],Object.entries(i.bowl||{}).map(([id,b])=>[esc(pname(id)),overs(b.balls),esc(b.maidens),esc(b.runs),esc(b.wickets),esc(b.economy),esc(b.wides),esc(b.noballs)]))}</div><p class="muted">Partnerships: ${(i.partnerships||[]).join(', ')}</p></div>`}
+async function openMatch(id){try{const current=session.code;const m=await api(`/api/rooms/${current}/matches/${id}`,undefined,true);if(session?.code!==current)return;matchData=m;openDetail(`${m.teams.join(' vs ')} · ${m.stage}`,`<div class="notice"><strong>${esc(m.winner)} won · ${esc(m.winningMargin||'')}</strong>${m.superover?' · Super over '+esc(m.superover.join(' – ')):''}</div><div class="row" style="margin:10px 0"><button id="playStart" class="primary">Ball playback</button><button id="overStart">Over playback</button><button id="playStop">Pause</button><button id="playReset">Reset</button><select id="playSpeed"><option value="700">1×</option><option value="250">3×</option><option value="80">Fast</option></select><select id="playInn"><option value="0">First innings</option><option value="1">Second innings</option></select></div><div id="playbox" class="panel"></div><div class="stack" style="margin-top:12px">${m.innings.map((i,j)=>inningsCard(i,m.teams[j])).join('')}</div>`);playbackIndex=0;playbackInnings=0;renderPlayback();$('playStart').onclick=()=>startPlayback(false);$('overStart').onclick=()=>startPlayback(true);$('playStop').onclick=stopPlayback;$('playReset').onclick=()=>{stopPlayback();playbackIndex=0;renderPlayback()};$('playInn').onchange=()=>{stopPlayback();playbackInnings=+$('playInn').value;playbackIndex=0;renderPlayback()}}catch(e){toast(e.message)}}
+function stopPlayback(){clearTimeout(playback);playback=null}
+function renderPlayback(){if(!matchData||!$('playbox'))return;const i=matchData.innings[playbackInnings],events=i.events||[],e=events[playbackIndex-1],legal=events.slice(0,playbackIndex).filter(x=>x.legal).length;html('playbox',`<div class="row">${logo(matchData.teams[playbackInnings])}<strong class="scorebig" style="font-size:36px">${e?.runs||0}/${e?.wickets||0}</strong><span>${overs(legal)} ov</span><span class="grow"></span><small>${playbackIndex}/${events.length} deliveries</small></div><div class="ballchips">${events.slice(Math.max(0,playbackIndex-12),playbackIndex).map(x=>`<span class="ballchip ${x.outcome==='W'?'wicket':['4','6'].includes(x.outcome)?'boundary':''}">${esc(x.outcome)}</span>`).join('')}</div>${e?`<p style="margin-top:9px">${esc(e.ball)} · ${esc(pname(e.bowler))} to ${esc(pname(e.batter))} · ${esc(e.outcome)}${e.dismissal?' · '+esc(e.dismissal):''}</p><small>Historical source: ${esc(e.sourceBatter)} vs ${esc(e.sourceBowler)} · ${esc(e.sourceDate)} · ${esc(e.sourceDelivery)} · ${esc(e.samplingLevel)} (${esc(e.poolSize)} records)</small>`:'<p class="muted">Press playback to view the stored innings.</p>'}`)}
+function startPlayback(byOver){stopPlayback();function step(){if(!$('detail').open||!matchData)return;const events=matchData.innings[playbackInnings].events||[];if(playbackIndex>=events.length)return;if(byOver){const start=Math.floor(events.slice(0,playbackIndex).filter(e=>e.legal).length/6);do{playbackIndex++}while(playbackIndex<events.length&&Math.floor(events.slice(0,playbackIndex).filter(e=>e.legal).length/6)===start)}else playbackIndex++;renderPlayback();if(playbackIndex<events.length)playback=setTimeout(step,+$('playSpeed').value)}step()}
+// WebRTC voice: explicitly opt in, audio only, never auto-rejoin or activate mic.
+let voiceJoined=false, voiceJoining=false, voiceMic=false, voiceSpeaker=false, localAudio=null, peers={}, roster={}, blocked=new Set(), remoteSuppressed=new Set(), signalQueue=[], signalTimer=null, voiceEpoch=0;
+const ICE_SERVERS=[{urls:'stun:stun.l.google.com:19302'}]; // Optional TURN needs short-lived credentials from a trusted backend; do not embed permanent secrets.
+function closePeer(k){const p=peers[k];if(p){p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.close();p.audio.remove();delete peers[k]}signalQueue=signalQueue.filter(x=>x.to!==k)}
+function stopVoice(notify){if(notify&&(voiceJoined||voiceJoining))send('voice_leave');voiceEpoch++;voiceJoined=false;voiceJoining=false;voiceMic=false;voiceSpeaker=false;localAudio?.getTracks().forEach(t=>t.stop());localAudio=null;for(const k of Object.keys(peers))closePeer(k);roster={};blocked.clear();remoteSuppressed.clear();signalQueue=[];clearTimeout(signalTimer);signalTimer=null;renderVoice()}
+function renderVoice(){if(!S||!session)return;const enabled=S.voiceEnabled!==false;const supported=!!window.RTCPeerConnection&&!!navigator.mediaDevices?.getUserMedia&&window.isSecureContext;show('voiceJoin',!voiceJoined);$('voiceJoin').disabled=!online||!enabled||!supported||voiceJoining;$('voiceJoin').textContent=voiceJoining?'Joining…':'Join voice';show('voiceControls',voiceJoined);$('mic').textContent=voiceMic?'Mic on':'Mic off';$('mic').classList.toggle('primary',voiceMic);$('speaker').textContent=voiceSpeaker?'Speaker on':'Speaker off';$('speaker').classList.toggle('primary',voiceSpeaker);show('hostVoice',host());$('hostVoice').disabled=!online;$('hostVoice').textContent=enabled?'Disable room voice':'Enable room voice';$('voiceHint').textContent=!supported?'Voice requires HTTPS and a browser with microphone/WebRTC support.':!enabled?'Room voice is disabled by the host.':'Optional audio with people you know. Direct peer audio may expose network information. Mic and speaker start off; leave or block at any time.';html('voicePeers',voiceJoined?Object.entries(roster).filter(([k])=>k!==session.team).map(([k,v])=>`<div class="voicepeer">${logo(k)}<span class="grow">${esc(k)} · ${v.mic?'Mic on':'Mic off'} · ${esc(peers[k]?.pc.connectionState||'not connected')}</span><button data-peer-mute="${k}">${peers[k]?.muted?'Unmute':'Mute'}</button><button data-peer-block="${k}" class="danger">${blocked.has(k)?'Unblock':'Block'}</button></div>`).join('')||'<p class="muted">No other voice participants.</p>':'')}
+function signal(to,signal){if(!voiceJoined||blocked.has(to)||remoteSuppressed.has(to))return;signalQueue.push({to,signal});if(!signalTimer)drainSignal()}
+function drainSignal(){signalTimer=null;if(!voiceJoined||!online){signalQueue=[];return}const next=signalQueue.shift();if(next&&peers[next.to])send('voice_signal',next);if(signalQueue.length)signalTimer=setTimeout(drainSignal,150)}
+function peer(k){if(peers[k])return peers[k];const pc=new RTCPeerConnection({iceServers:ICE_SERVERS}),audio=document.createElement('audio');audio.autoplay=false;audio.playsInline=true;audio.muted=!voiceSpeaker;audio.dataset.peer=k;$('audio').append(audio);const trans=pc.addTransceiver('audio',{direction:'sendrecv'});const p=peers[k]={pc,audio,trans,muted:false,ice:[],chain:Promise.resolve()};if(voiceMic&&localAudio?.getAudioTracks()[0])void trans.sender.replaceTrack(localAudio.getAudioTracks()[0]).catch(e=>toast('Microphone: '+e.message));pc.onicecandidate=e=>{if(e.candidate)signal(k,{type:'candidate',candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex})};pc.ontrack=e=>{audio.srcObject=e.streams[0]||new MediaStream([e.track]);audio.muted=!voiceSpeaker||p.muted;if(voiceSpeaker&&!p.muted)audio.play().catch(()=>toast('Tap Speaker on to enable remote audio.'))};pc.onconnectionstatechange=()=>{if(peers[k]===p)renderVoice()};return p}
+async function offer(k){const p=peer(k);p.chain=p.chain.then(async()=>{if(peers[k]!==p||p.pc.signalingState!=='stable')return;await p.pc.setLocalDescription(await p.pc.createOffer());signal(k,{type:'offer',sdp:p.pc.localDescription.sdp})});await p.chain}
+async function onVoice(m){if(!session)return;if(m.type==='voice_peer_left'){remoteSuppressed.add(m.team);closePeer(m.team);if(!blocked.has(m.team))delete roster[m.team];renderVoice();return}if(m.type==='voice_roster'){S.voiceEnabled=m.enabled!==false;if(!S.voiceEnabled){stopVoice(false);return}const previous=roster;roster=m.peers||{};for(const k of remoteSuppressed)if(!roster[k])remoteSuppressed.delete(k);if(!roster[session.team]){if(voiceJoined||voiceJoining)stopVoice(false);return}if(voiceJoining){voiceJoining=false;voiceJoined=true;voiceMic=false;voiceSpeaker=false;send('voice_state',{mic:false,speaker:false})}if(!voiceJoined)return;for(const k of Object.keys(peers))if(!roster[k]||blocked.has(k)||remoteSuppressed.has(k))closePeer(k);for(const k of Object.keys(roster)){if(k===session.team||blocked.has(k)||remoteSuppressed.has(k)||peers[k])continue;if(session.team.localeCompare(k)<0)void offer(k).catch(e=>toast('Voice connection: '+e.message))}renderVoice();return}if(m.type==='voice_signal'){const k=m.from;if(!voiceJoined||!roster[k]||blocked.has(k)||remoteSuppressed.has(k)||!keys.includes(k))return;const p=peer(k),s=m.signal;p.chain=p.chain.then(async()=>{if(peers[k]!==p)return;if(s.type==='candidate'){const c={candidate:s.candidate,sdpMid:s.sdpMid,sdpMLineIndex:s.sdpMLineIndex};if(!p.pc.remoteDescription)p.ice.push(c);else await p.pc.addIceCandidate(c)}else if(s.type==='offer'||s.type==='answer'){if(s.type==='offer'&&p.pc.signalingState!=='stable')return;await p.pc.setRemoteDescription({type:s.type,sdp:s.sdp});for(const c of p.ice.splice(0))await p.pc.addIceCandidate(c);if(s.type==='offer'){await p.pc.setLocalDescription(await p.pc.createAnswer());signal(k,{type:'answer',sdp:p.pc.localDescription.sdp})}}});await p.chain}}
+async function toggleMic(){if(!voiceJoined)return;const epoch=voiceEpoch;if(voiceMic){voiceMic=false;localAudio?.getTracks().forEach(t=>t.stop());localAudio=null;await Promise.allSettled(Object.values(peers).map(p=>p.trans.sender.replaceTrack(null)))}else{try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});if(epoch!==voiceEpoch||!voiceJoined){stream.getTracks().forEach(t=>t.stop());return}localAudio=stream;voiceMic=true;await Promise.allSettled(Object.values(peers).map(p=>p.trans.sender.replaceTrack(stream.getAudioTracks()[0])))}catch(e){toast('Microphone unavailable: '+e.message);return}}if(epoch===voiceEpoch&&voiceJoined){send('voice_state',{mic:voiceMic,speaker:voiceSpeaker});renderVoice()}}
+function toggleSpeaker(){if(!voiceJoined)return;voiceSpeaker=!voiceSpeaker;for(const p of Object.values(peers)){p.audio.muted=!voiceSpeaker||p.muted;if(voiceSpeaker&&!p.muted)p.audio.play().catch(()=>{});else p.audio.pause()}send('voice_state',{mic:voiceMic,speaker:voiceSpeaker});renderVoice()}
+function peerBlock(k){if(!voiceJoined||!roster[k])return;const next=!blocked.has(k);if(next){blocked.add(k);closePeer(k)}else{blocked.delete(k);remoteSuppressed.delete(k)}send('voice_block',{to:k,blocked:next});if(!next&&session.team.localeCompare(k)<0)void offer(k).catch(e=>toast(e.message));renderVoice()}
+$('voiceJoin').onclick=()=>{if(!online||!S||S.voiceEnabled===false)return;if(!confirm('Join optional room audio with invited people you know? Direct WebRTC connections can expose network information to peers. Microphone and speaker remain off until you enable them.'))return;voiceJoining=send('voice_join');renderVoice();const epoch=voiceEpoch;setTimeout(()=>{if(voiceJoining&&epoch===voiceEpoch){voiceJoining=false;renderVoice();toast('Voice join not confirmed. Try again.')}},5000)};
+$('voiceLeave').onclick=()=>stopVoice(true);$('mic').onclick=async()=>{ $('mic').disabled=true;try{await toggleMic()}finally{$('mic').disabled=false}};$('speaker').onclick=toggleSpeaker;$('hostVoice').onclick=()=>{if(S?.voiceEnabled!==false&&voiceJoined)stopVoice(true);send('voice_enabled',{enabled:S?.voiceEnabled===false})};
+// UI actions: only the server changes the shared game state.
+$('create').onclick=()=>enter('create');$('join').onclick=()=>enter('join');$('lookup').onclick=lookup;$('refresh').onclick=boot;$('disconnect').onclick=exit;$('invite').onclick=async()=>{if(!session)return;const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',session.code);try{await navigator.clipboard.writeText(u.href);toast('Invite copied. Share only with your intended participants.')}catch{prompt('Copy invite link',u.href)}};
+$('standard').onclick=()=>placeBid(false);$('aggressive').onclick=()=>placeBid(true);$('skip').onclick=()=>action('skip',{lot:S.lot});$('marketSearch').oninput=renderMarket;$('matchFilter').onchange=renderMatches;$('closeDetail').onclick=()=>{$('detail').close();stopPlayback()};$('detail').addEventListener('close',stopPlayback);$('autoXI').onclick=()=>{draftDirty=false;autoAwait=true;action('auto_xi')};$('resetXI').onclick=()=>{resetDraft();renderSelection()};
+$('saveXI').onclick=()=>{if(!draft)return;const sent=action('xi',{xi:[...draft.xi],captain:draft.captain,keeper:draft.keeper,impact:draft.impact,bowlingPlan:draft.plan});if(sent){$('xiSaved').textContent='Sent to server; waiting for confirmation.'}};
+for(const field of ['captain','keeper','impact'])$(field).onchange=()=>{if(!draft)return;draft[field]=$(field).value?Number($(field).value):null;draftDirty=true;renderSelection()};
+$('planMode').onchange=()=>{if(!draft)return;if($('planMode').value==='manual'){const b=draft.xi.filter(id=>['BOWL','AR'].includes(P[id]?.role));draft.plan=Array.from({length:20},(_,i)=>b.length>=5?b[i%Math.min(b.length,5)]:null)}else draft.plan=null;draftDirty=true;renderSelection()};
+document.addEventListener('change',e=>{if(e.target.matches('[data-plan]')&&draft){draft.plan[+e.target.dataset.plan]=e.target.value?Number(e.target.value):null;draftDirty=true;renderSelection()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;if(d.team){selected=d.team;renderHome()}else if(d.rejoin)enter('join',d.rejoin);else if(d.forget){if(confirm('Forget saved credentials? You may permanently lose access to that franchise.')){const all=savedRooms();delete all[d.forget];storage.set('arenaV7.rooms',all);renderHome()}}else if(d.mobile){mobilePane=d.mobile;mobileLayout()}else if(d.market){marketMode=d.market;renderMarket()}else if(d.act){if(d.act==='demo_finish'&&!confirm('Complete the solo demo auction automatically?'))return;action(d.act)}else if(d.timer)action('timer',{seconds:+d.timer});else if(d.inspect)inspect(d.inspect);else if(d.nominate)action('nominate',{player:+d.nominate});else if(d.xiAdd&&draft){if(draft.xi.length<11&&!draft.xi.includes(+d.xiAdd)){draft.xi.push(+d.xiAdd);draftDirty=true;renderSelection()}}else if(d.xiRemove&&draft){draft.xi=draft.xi.filter(x=>x!==+d.xiRemove);draftDirty=true;renderSelection()}else if(d.xiMove&&draft){const [i,delta]=d.xiMove.split(',').map(Number),j=i+delta;if(j>=0&&j<draft.xi.length){[draft.xi[i],draft.xi[j]]=[draft.xi[j],draft.xi[i]];draftDirty=true;renderSelection()}}else if(d.sim){if(d.sim==='all'&&!confirm('Simulate the rest of the tournament? Results are shared with everyone in this room.'))return;action('sim',{mode:d.sim})}else if(d.match!==undefined)void openMatch(+d.match);else if(d.peerMute){const p=peers[d.peerMute];if(p){p.muted=!p.muted;p.audio.muted=p.muted||!voiceSpeaker;if(!p.audio.muted)p.audio.play().catch(()=>{});renderVoice()}}else if(d.peerBlock)peerBlock(d.peerBlock)});
+// Keep the saved XI indicator consistent with authoritative confirmation.
+const originalRenderSelection=renderSelection;renderSelection=function(){if(draft&&draftDirty){const t=my();if(JSON.stringify(draft.xi)===JSON.stringify(t.xi)&&draft.captain===t.captain&&draft.keeper===t.keeper&&(draft.impact??null)===(t.impact??null)&&JSON.stringify(draft.plan??null)===JSON.stringify(t.bowlingPlan??null)){draftDirty=false}}originalRenderSelection()};
+setInterval(()=>{if(S?.phase==='auction'){const r=remaining();$('time').textContent=S.paused?'Paused':r.toFixed(1)+' s';$('timerFill').style.width=`${Math.min(100,r/(S.bidSeconds||5)*100)}%`;$('timerFill').style.background=r<1?'#f36a77':'var(--green)';if(r<=0){$('standard').disabled=true;$('aggressive').disabled=true;$('skip').disabled=true}}},100);
+window.addEventListener('resize',mobileLayout);window.addEventListener('pagehide',()=>{localAudio?.getTracks().forEach(t=>t.stop());for(const k of Object.keys(peers))closePeer(k)});
+const code=new URLSearchParams(location.search).get('room');if(code&&/^[A-Fa-f0-9]{6}$/.test(code))$('code').value=code.toUpperCase();void boot();
+</script></body></html>
